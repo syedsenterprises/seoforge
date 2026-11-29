@@ -449,13 +449,13 @@ test("Session: hasSavedSession honours expiry",()=>{
   a.run('localStorage.setItem("sb-mzbesucdnjecinkdawzy-auth-token", JSON.stringify({access_token:"x", expires_at: Math.floor(Date.now()/1000)-10}))');
   assert.equal(a.run("hasSavedSession()"),false);
 });
-test("Version: one source of truth, 2.12.0 everywhere",()=>{
+test("Version: one source of truth, 2.13.0 everywhere",()=>{
   const a=app();
-  assert.equal(a.run("APP_VERSION"),"2.12.0");
-  assert.equal(JSON.parse(fs.readFileSync("package.json","utf8")).version,"2.12.0");
-  assert.match(fs.readFileSync("supabase/functions/status/index.ts","utf8"),/version:"2\.12\.0"/);
+  assert.equal(a.run("APP_VERSION"),"2.13.0");
+  assert.equal(JSON.parse(fs.readFileSync("package.json","utf8")).version,"2.13.0");
+  assert.match(fs.readFileSync("supabase/functions/status/index.ts","utf8"),/version:"2\.13\.0"/);
   assert.match(html,/data-app-version/);
-  assert.match(landing,/v2\.12\.0/);
+  assert.match(landing,/v2\.13\.0/);
   assert.doesNotMatch(html,/v2\.9/);
   assert.doesNotMatch(landing,/v2\.9/);
 });
@@ -1694,4 +1694,43 @@ test("R2: the app re-themes on storage events, and a share URL runs at most once
   assert.match(code,/window\.addEventListener\("storage", \(e\) => \{[\s\S]*?if\(e\.key === LS\.key\("preferences"\)\)\{ try\{ loadPreferences\(\); \}catch\(err\)\{\} \}/);
   assert.match(code,/if\(!shareRuns\.has\(key\)\)\{ shareRuns\.add\(key\); runHealth\(\); \}/);
   assert.match(code,/shareRuns\.add\("health\|" \+ sharedUrl\); runHealth\(\);/);
+});
+
+/* v2.13.0: GA4 sign_up + purchase events. */
+test("GA4 purchase value matches the billing price list",()=>{
+  const a=app();
+  assert.equal(a.run("ga4PurchaseValue('pro-monthly','')"),9);
+  assert.equal(a.run("ga4PurchaseValue('pro-yearly','')"),90);
+  assert.equal(a.run("ga4PurchaseValue('pro-yearly','LAUNCH25')"),67.5);
+  assert.equal(a.run("ga4PurchaseValue('agency-monthly','')"),29);
+  assert.equal(a.run("ga4PurchaseValue('agency-yearly','')"),290);
+  assert.equal(a.run("ga4PurchaseValue('agency-yearly','launch25')"),217.5);
+  assert.equal(a.run("ga4PurchaseValue('pro-monthly','LAUNCH25')"),9);
+  assert.equal(a.run("ga4PurchaseValue('business','')"),null);
+});
+test("GA4 events send nothing without analytics consent and never throw",()=>{
+  const a=app();
+  assert.doesNotThrow(()=>a.run("trackGA4('sign_up', {method:'email'})"));
+  a.run("window.seoforgeAnalyticsLoaded = true; window.__gaEvents = []; window.gtag = function(){ window.__gaEvents.push(Array.prototype.slice.call(arguments)); };");
+  a.run("trackGA4('sign_up', {method:'email'})");
+  assert.equal(a.run("window.__gaEvents.length"),1);
+  assert.equal(a.run("window.__gaEvents[0][0]"),"event");
+  assert.equal(a.run("window.__gaEvents[0][1]"),"sign_up");
+  assert.equal(a.run("window.__gaEvents[0][2].method"),"email");
+});
+test("GA4 purchase fires once, only after the plan is confirmed",()=>{
+  const a=app();
+  a.run("window.seoforgeAnalyticsLoaded = true; window.__gaEvents = []; window.gtag = function(){ window.__gaEvents.push(Array.prototype.slice.call(arguments)); };");
+  a.run("localStorage.setItem('syedSuite.checkoutPending', JSON.stringify({subscriptionId:'I-TEST', plan:'pro-yearly', promo:'LAUNCH25'}))");
+  assert.equal(a.run("maybeFireGa4Purchase()"),false);
+  assert.equal(a.run("window.__gaEvents.length"),0);
+  a.run("currentPlan = 'pro'");
+  assert.equal(a.run("maybeFireGa4Purchase()"),true);
+  assert.equal(a.run("window.__gaEvents.length"),1);
+  assert.equal(a.run("window.__gaEvents[0][1]"),"purchase");
+  assert.equal(a.run("window.__gaEvents[0][2].value"),67.5);
+  assert.equal(a.run("window.__gaEvents[0][2].transaction_id"),"I-TEST");
+  assert.equal(a.run("window.__gaEvents[0][2].currency"),"USD");
+  assert.equal(a.run("maybeFireGa4Purchase()"),false);
+  assert.equal(a.run("window.__gaEvents.length"),1);
 });
