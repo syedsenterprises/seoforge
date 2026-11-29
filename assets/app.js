@@ -28,7 +28,7 @@ const SITE_SLOT_IDS = ["siteSlot1","siteSlot2","siteSlot3","siteSlot4","siteSlot
 /* Single version source — the header + footer labels are filled from here at load.
    package.json and supabase/functions/status/index.ts must carry the same value
    (enforced by tests/app.test.cjs). */
-const APP_VERSION = "2.12.0";
+const APP_VERSION = "2.13.0";
 /* Owner admin (v2.10.0): the owner's own account has no limits. This is the
    same client-side limit model the app already uses — the limits are UI
    guards, not server enforcement; the server still validates plan on
@@ -367,9 +367,19 @@ document.addEventListener("click", e => {
 function handlePaypalReturn(){
   const url = new URL(location.href);
   if(url.searchParams.has("subscription_id")){
+    const subId = url.searchParams.get("subscription_id");
     url.searchParams.delete("subscription_id");
     history.replaceState(null, "", url.toString());
     try { localStorage.removeItem("syedSuite.paypalSubId"); } catch {}
+    /* Keep the checkout for GA4: the purchase event fires only after the
+       server confirms the plan (verifyGa4Purchase, or a later sign-in) —
+       never on this return alone, which proves nothing. */
+    try{
+      const cp = JSON.parse(localStorage.getItem("syedSuite.checkoutPlan") || "null");
+      if(cp && cp.plan) localStorage.setItem("syedSuite.checkoutPending", JSON.stringify({ subscriptionId: subId, plan: cp.plan, promo: cp.promo || "" }));
+      localStorage.removeItem("syedSuite.checkoutPlan");
+    }catch(e){}
+    verifyGa4Purchase();
     showBanner("A checkout return is not payment verification. Your plan changes only after server confirmation.", "warn");
     return true;
   }
@@ -605,6 +615,14 @@ function guestStoreHasData(){
 }
 async function afterSignIn(user){
   if(!user) return;
+  /* Google signups arrive here, not through doSignUp: a Google account
+     created in the last 10 minutes is a new signup. Email signups are
+     already counted in doSignUp and the flag stops double-counting. */
+  try{
+    const provider = user.app_metadata && user.app_metadata.provider;
+    const created = user.created_at ? new Date(user.created_at).getTime() : 0;
+    if(provider === "google" && created && (Date.now() - created) < 10 * 60 * 1000) fireGa4Signup(user.id, "google");
+  }catch(e){}
   const guestHadData = guestStoreHasData();
   if(cloudUserId === user.id && currentUser?.id === user.id) return;
   if(currentUser?.id !== user.id) cancelPendingRequests();
@@ -620,6 +638,7 @@ async function afterSignIn(user){
     const plan = await ensureProfile(user);
     if(generation !== authGeneration) return;
     currentPlan = plan;
+    maybeFireGa4Purchase();
     await loadCloudData();
     if(generation !== authGeneration) return;
     cloudUserId = user.id;
@@ -647,6 +666,79 @@ async function afterSignIn(user){
   finally { if(generation === authGeneration){ signInTask = null; signingInId = null; } }
 }
 
+/* ---------- GA4 signup + revenue events (v2.13.0) ----------
+   Sends GA4's recommended sign_up and purchase events — only when the
+   visitor accepted analytics cookies (seoforgeAnalyticsLoaded). The gtag
+   stub in <head> queues calls before the library loads, and nothing is
+   transmitted when consent was declined, so no call here can leak data.
+   No personal data is ever sent: no email, no user id, only the event,
+   the method/plan and the amount. Every call is wrapped so a tracking
+   failure can never break signup or checkout. */
+function trackGA4(eventName, params){
+  try{
+    if(!window.seoforgeAnalyticsLoaded || typeof window.gtag !== "function") return;
+    window.gtag("event", eventName, params || {});
+  }catch(e){ /* analytics must never break the app */ }
+}
+/* First-period prices in USD. LAUNCH25 is 25% off the first year on yearly
+   plans only (Pro $90 -> $67.50, Agency $290 -> $217.50); monthly plans are
+   never discounted. These must match the server-side billing function. */
+const GA4_PLAN_PRICES = { "pro-monthly": 9, "pro-yearly": 90, "agency-monthly": 29, "agency-yearly": 290 };
+function ga4PurchaseValue(planKey, promo){
+  const base = GA4_PLAN_PRICES[planKey];
+  if(base == null) return null;
+  if((promo || "").toUpperCase() === "LAUNCH25" && /-yearly$/.test(planKey)) return +(base * 0.75).toFixed(2);
+  return base;
+}
+function ga4SignupFlag(uid){ return "seoforge.ga.signup." + uid; }
+function ga4PurchaseFlag(subId){ return "seoforge.ga.purchase." + subId; }
+function fireGa4Signup(uid, method){
+  try{
+    if(!uid || localStorage.getItem(ga4SignupFlag(uid))) return;
+    trackGA4("sign_up", { method: method });
+    localStorage.setItem(ga4SignupFlag(uid), "1");
+  }catch(e){}
+}
+/* Fire purchase once, and only once the server has confirmed the plan is
+   Pro/Agency. knownPlan lets the PayPal-return verifier pass the freshly
+   refreshed plan; otherwise the current plan is used. A pending checkout
+   left by an unconfirmed return waits for a later sign-in or billing
+   refresh — it is never sent on the return URL alone, because the return
+   alone proves nothing (see handlePaypalReturn). Returns true only when
+   an event was actually sent by this call. */
+function maybeFireGa4Purchase(knownPlan){
+  try{
+    const pending = JSON.parse(localStorage.getItem("syedSuite.checkoutPending") || "null");
+    if(!pending || !pending.subscriptionId || !pending.plan) return false;
+    if(localStorage.getItem(ga4PurchaseFlag(pending.subscriptionId))) return false;
+    const plan = knownPlan || currentPlan;
+    if(plan !== "pro" && plan !== "agency") return false;
+    const value = ga4PurchaseValue(pending.plan, pending.promo);
+    if(value == null) return false;
+    trackGA4("purchase", { transaction_id: pending.subscriptionId, value: value, currency: "USD", items: [{ item_id: pending.plan, item_name: pending.plan.indexOf("agency") === 0 ? "SEOForge Agency" : "SEOForge Pro", price: value, quantity: 1 }] });
+    try{ localStorage.setItem(ga4PurchaseFlag(pending.subscriptionId), "1"); }catch(e){}
+    try{ localStorage.removeItem("syedSuite.checkoutPending"); }catch(e){}
+    return true;
+  }catch(e){ return false; }
+}
+/* After a PayPal return, ask the server for the live subscription state
+   (the billing refresh fetches it from PayPal and applies it). Only if
+   the plan is now Pro/Agency does the purchase event fire. Runs
+   fire-and-forget: no token yet (sign-in still loading) or a failed
+   refresh simply leaves the pending record for afterSignIn / the billing
+   refresh button to pick up. */
+async function verifyGa4Purchase(){
+  try{
+    const token = await supabaseAccessToken();
+    if(!token) return;
+    const res = await fetchJsonTimeout(SUPABASE_URL + "/functions/v1/billing", 30000, { method:"POST", headers:{ "Content-Type":"application/json", Authorization:"Bearer " + token }, body: JSON.stringify({ action:"refresh" }) });
+    const d = await res.json().catch(function(){ return {}; });
+    if(!res.ok || !d) return;
+    if(d.plan === "pro" || d.plan === "agency") currentPlan = d.plan;
+    maybeFireGa4Purchase(d.plan);
+  }catch(e){ /* pending stays; a later sign-in or refresh retries */ }
+}
+
 async function doSignUp(){
   if(!cloudAvailable){ showAuthMsg("Sign-in is unavailable right now (the Supabase library failed to load). The app still works locally — try again later."); return; }
   const email = ($("authEmail").value||"").trim();
@@ -657,6 +749,7 @@ async function doSignUp(){
   const { data, error } = await sb.auth.signUp({ email, password: pass, options:{ emailRedirectTo: location.origin + "/app.html" } });
   if(error){ showAuthMsg("Sign-up failed: " + error.message); return; }
   if(data.session && data.session.user){
+    fireGa4Signup(data.session.user.id, "email");
     showAuthMsg("Account created — welcome!");
     await afterSignIn(data.session.user);
   }else if(data.user && data.user.identities && data.user.identities.length === 0){
@@ -666,6 +759,7 @@ async function doSignUp(){
        "Account created — check your inbox" message. */
     showAuthMsg("An account with this email already exists — try signing in instead.");
   }else{
+    fireGa4Signup(data.user && data.user.id, "email");
     showAuthMsg("Account created — check your inbox for the confirmation email, then sign in.");
   }
 }
@@ -877,6 +971,7 @@ async function startCheckout(planKey){
     if(!res.ok || !data.url) throw new Error(data.error || "Checkout could not be started.");
     const url = new URL(data.url);
     if(url.protocol !== "https:" || !["www.paypal.com","www.sandbox.paypal.com"].includes(url.hostname)) throw new Error("Invalid checkout destination");
+    try{ localStorage.setItem("syedSuite.checkoutPlan", JSON.stringify({ plan: planKey, promo: promo || "", at: Date.now() })); }catch(e){}
     window.location.href = url.href;
   }catch(e){ showBanner("Could not start checkout: " + e.message, "warn"); }
 }
@@ -3946,7 +4041,7 @@ $("billingRefresh").addEventListener("click",async()=>{
     const response=await fetchJsonTimeout(SUPABASE_URL+"/functions/v1/billing",30000,{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({action:"refresh"})});
     const data=await response.json(); if(!response.ok) throw new Error(data.error||"Billing refresh failed");
     if(currentUser?.id!==uid) return;
-    currentPlan=data.plan; refreshAuthUI();renderPlanCard();renderLimitNotes();showBanner("Billing status refreshed.","ok");
+    currentPlan=data.plan; refreshAuthUI();renderPlanCard();renderLimitNotes();showBanner("Billing status refreshed.","ok"); maybeFireGa4Purchase(data.plan);
   }catch(e){showBanner(e.message,"warn");}
 });
 loadCapabilities();
