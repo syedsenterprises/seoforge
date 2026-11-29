@@ -72,9 +72,13 @@ Supabase JS is pinned to 2.119.2.
 
 ## Release status
 
-Current version: **2.12.0**. Live at https://seoforge.syedsenterprises.org/ (GitHub Pages mirror still serves the same build). Deploys go straight to main; CI Verify must pass on the final commit. The account/billing protection SQL (harden-existing.sql, release-usage.sql) is applied to the hosted project and was verified using rolled-back fixtures.
+Current version: **2.13.0**. Live at https://seoforge.syedsenterprises.org/ (GitHub Pages mirror still serves the same build). Deploys go straight to main; CI Verify must pass on the final commit. The account/billing protection SQL (harden-existing.sql, release-usage.sql) is applied to the hosted project and was verified using rolled-back fixtures.
 
 Billing is live via PayPal (live plans, sandbox lifecycle tested end to end). Google OAuth and email (Resend SMTP) are live and verified. Provider credentials and secrets live in Supabase secrets only — never put secrets in GitHub files. Read the operations guide before changing provider configuration.
+
+## v2.13.0
+
+GA4 signup + revenue tracking: the app now sends GA4's recommended `sign_up` event (email and Google signups) and `purchase` event (PayPal subscription, first-period amount, USD) — only when the visitor accepted analytics cookies, never with personal data. The purchase event fires only after the server confirms the plan is Pro/Agency, never on the PayPal return URL alone. The owner can check signups and revenue in GA4 (Events / Ecommerce purchases) or the in-app Admin dashboard without opening Supabase.
 
 ## v2.12.0
 
