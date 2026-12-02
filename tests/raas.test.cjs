@@ -1,6 +1,7 @@
 
 const {test}=require("node:test");
 const assert=require("node:assert/strict");
+const fs=require("node:fs");
 const core=require("../assets/core.js");
 
 /* RaaS — "Pay per issue fixed": pricing, PayPal link, order validation and
@@ -38,15 +39,33 @@ test("RaaS: an unmeasured speed check is never charged",()=>{
   assert.deepEqual(measured.map(i=>i.id), ["pagespeed", "speed-score"]);
 });
 
-test("RaaS: order total is $5 per issue with a $25 minimum",()=>{
+test("RaaS: order total is exactly $5 per issue, no minimum",()=>{
   assert.equal(core.raasOrderTotal(0), 0);
-  assert.equal(core.raasOrderTotal(1), 25);
-  assert.equal(core.raasOrderTotal(4), 25);
+  assert.equal(core.raasOrderTotal(1), 5);
+  assert.equal(core.raasOrderTotal(2), 10);
+  assert.equal(core.raasOrderTotal(4), 20);
   assert.equal(core.raasOrderTotal(5), 25);
   assert.equal(core.raasOrderTotal(6), 30);
   assert.equal(core.raasOrderTotal(8), 40);
   assert.equal(core.RAAS_PRICE_PER_ISSUE_USD, 5);
-  assert.equal(core.RAAS_MIN_ORDER_USD, 25);
+  assert.equal(core.RAAS_MIN_ORDER_USD, undefined);
+});
+
+test("RaaS: audit tables never split check names mid-word on phones",()=>{
+  /* Regression test for the phone bug (2 Dec 2026): the shared stylesheet
+     breaks table words anywhere (td{word-break:break-word}), which split
+     "Mobile PageSpeed" as "PageS/peed" in the narrow Check column. The
+     Fixes page must restore word-boundary wrapping for its audit tables
+     and let them scroll sideways below 640px instead of squeezing. */
+  const html = fs.readFileSync("fixes.html", "utf8");
+  assert.ok(html.includes("#raasOut table td, #raasVerifyOut table td { word-break: normal; overflow-wrap: normal; }"),
+    "fixes.html must override word-break for the audit tables");
+  assert.ok(html.includes("@media (max-width: 640px) {"),
+    "fixes.html must have a small-screen rule for the audit tables");
+  assert.ok(html.includes("#raasOut table, #raasVerifyOut table { min-width: 540px; }"),
+    "audit tables must keep a min-width below 640px so columns are not squeezed");
+  assert.ok(!/Minimum order \$25 applies/.test(html), "no $25 minimum wording may remain");
+  assert.ok(!/\$25 minimum/.test(html), "no $25 minimum copy may remain");
 });
 
 test("RaaS: order ids are SF-YYYYMMDD-NNNN and deterministic",()=>{

@@ -4,23 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pay per issue fixed — SEOForge by Syeds Enterprises</title>
-<meta name="description" content="Run the free SEO audit, pick the issues you want fixed at $5 each ($25 minimum), pay with PayPal. A re-audit proves every fix — no subscription, no hourly billing.">
+<meta name="description" content="Run the free SEO audit, pick the issues you want fixed at $5 each, pay with PayPal. A re-audit proves every fix — no subscription, no hourly billing.">
 <link rel="canonical" href="https://seoforge.syedsenterprises.org/fixes">
 <meta property="og:title" content="Pay per issue fixed — SEOForge">
-<meta property="og:description" content="Run the free SEO audit, pick the issues you want fixed at $5 each ($25 minimum), pay with PayPal. A re-audit proves every fix.">
+<meta property="og:description" content="Run the free SEO audit, pick the issues you want fixed at $5 each, pay with PayPal. A re-audit proves every fix.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://seoforge.syedsenterprises.org/fixes">
 <meta property="og:image" content="https://seoforge.syedsenterprises.org/logo.png">
 <meta name="twitter:card" content="summary">
 <meta name="twitter:title" content="Pay per issue fixed — SEOForge">
-<meta name="twitter:description" content="Run the free SEO audit, pick the issues you want fixed at $5 each ($25 minimum), pay with PayPal. A re-audit proves every fix.">
+<meta name="twitter:description" content="Run the free SEO audit, pick the issues you want fixed at $5 each, pay with PayPal. A re-audit proves every fix.">
 <meta name="twitter:image" content="https://seoforge.syedsenterprises.org/logo.png">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@type": "WebPage",
   "name": "Pay per issue fixed",
-  "description": "Run the free SEO audit, pick the issues you want fixed at $5 each ($25 minimum), pay with PayPal. A re-audit proves every fix.",
+  "description": "Run the free SEO audit, pick the issues you want fixed at $5 each, pay with PayPal. A re-audit proves every fix.",
   "url": "https://seoforge.syedsenterprises.org/fixes",
   "author": { "@type": "Organization", "name": "Syed Enterprises", "url": "https://syedsenterprises.org" }
 }
@@ -44,13 +44,24 @@
   .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
   .field input { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; }
   .total-line { font-size: 17px; margin: 12px 0; }
-  .order-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .order-card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px 20px; margin: 16px 0; overflow-x: auto; }
   .order-card h3 { margin: 0 0 8px; }
   .order-card p { margin: 6px 0; }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
   table { width: 100%; border-collapse: collapse; font-size: 14px; }
   th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
   th { font-size: 13px; color: #6b7280; }
+  /* RaaS audit tables: check names must never split mid-word on phones.
+     The shared stylesheet breaks table words anywhere
+     (assets/styles.css: td{word-break:break-word}), which split
+     "PageSpeed" as "PageS/peed" when the 5-column table squeezed into a
+     phone width. Restore word-boundary wrapping here, and let the table
+     scroll sideways inside its card below 640px instead of squeezing
+     its columns. Desktop layout is unchanged. */
+  #raasOut table td, #raasVerifyOut table td { word-break: normal; overflow-wrap: normal; }
+  @media (max-width: 640px) {
+    #raasOut table, #raasVerifyOut table { min-width: 540px; }
+  }
   .note { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 16px; padding: 12px 16px; }
 </style>
 </head>
@@ -63,14 +74,14 @@
   <p>Run the free audit on your site, pick the issues you want fixed, and pay per fix. After the fixes, re-run the audit right here — the before/after table proves what got fixed. If an issue is still open, you will see it, plainly.</p>
 
   <div class="price-box">
-    <p><b>$5 per issue fixed · $25 minimum order</b></p>
+    <p><b>$5 per issue fixed</b></p>
     <p>Pay securely with PayPal. Every fix is verified by re-running the same audit that found it.</p>
   </div>
 
   <h2>How it works</h2>
   <ol class="steps">
     <li><b>Run the free audit</b> on your site below — the same 8-check Health Check the landing page runs, no signup.</li>
-    <li><b>Pick the issues</b> you want fixed. Each one is $5; the total is never less than the $25 minimum order.</li>
+    <li><b>Pick the issues</b> you want fixed. Each one is $5 — that's the total, no minimum order.</li>
     <li><b>Place your order and pay with PayPal.</b> Your order ID travels with the payment, so we can match it.</li>
     <li><b>Syed fixes them.</b> To fix the issues he needs access to your site (for example, editor access to your CMS) — or he sends you the exact fix for each issue and you, or your developer, apply it. Either way, the re-audit here proves the result.</li>
   </ol>
@@ -228,8 +239,7 @@
     if(!el || !current) return;
     var n = selectedIssues().length;
     var total = SEOForgeCore.raasOrderTotal(n);
-    var minNote = (n > 0 && n * 5 < 25) ? ' · <span class="muted">Minimum order $25 applies.</span>' : '';
-    el.innerHTML = '<b>' + n + ' issue' + (n===1?"":"s") + ' selected · $5 × ' + n + ' = ' + money(Math.max(0, n*5)) + minNote + '</b><br>Total to pay: <b>' + money(total) + '</b>';
+    el.innerHTML = '<b>' + n + ' issue' + (n===1?"":"s") + ' selected · $5 × ' + n + ' = ' + money(Math.max(0, n*5)) + '</b><br>Total to pay: <b>' + money(total) + '</b>';
   }
   function renderIssues(){
     if(!current) return;
@@ -248,7 +258,7 @@
     out.innerHTML = '<div class="card" style="margin-top:12px"><div class="score-flex">' + scoreRing(current.sf.score)
       + '<div><p><b>SEOForge Speed Score — ' + current.sf.score + '/100 (' + esc(current.sf.grade) + ')</b></p>'
       + '<p><b>' + passed + ' of ' + current.checks.length + ' checks passed.</b>' + (current.psiScore!=null ? ' · PageSpeed (mobile) <b>' + current.psiScore + '/100</b> at ' + runTime : ' · PageSpeed could not be checked') + '</p>'
-      + '<p class="muted">Tick the issues you want fixed. Every ticked issue is $5; the order total is never below the $25 minimum.</p></div></div>'
+      + '<p class="muted">Tick the issues you want fixed. Every ticked issue is $5 — that's all you pay.</p></div></div>'
       + '<table><tr><th>Fix</th><th>Check</th><th>Result</th><th>Detail</th><th>Price</th></tr>' + rows + '</table>'
       + '<p class="row"><button class="btn small secondary" id="raasSelectAll" type="button">Select all</button><button class="btn small secondary" id="raasClearAll" type="button">Clear</button></p>'
       + '<p class="total-line" id="raasTotalLine" role="status"></p></div>';
@@ -285,7 +295,7 @@
     var sync = function(){
       var n = selectedIssues().length;
       var total = SEOForgeCore.raasOrderTotal(n);
-      totalEl.innerHTML = '<b>' + n + ' issue' + (n===1?"":"s") + ' selected · Total: ' + money(total) + '</b>' + (n > 0 && n * 5 < 25 ? ' <span class="muted">($25 minimum order applies.)</span>' : '');
+      totalEl.innerHTML = '<b>' + n + ' issue' + (n===1?"":"s") + ' selected · Total: ' + money(total) + '</b>';
     };
     sync();
     /* The order-form total also follows checkbox changes in the results

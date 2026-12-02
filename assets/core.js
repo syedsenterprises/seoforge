@@ -343,10 +343,9 @@
      fixed, verified by re-running the Health Check. Pure functions so the
      pricing, PayPal link, order validation and before/after verification
      are unit-tested and the Fixes page script stays thin. Prices are the
-     launch prices: $5 per issue, $25 minimum order. No other prices exist
+     launch prices: $5 per issue, no minimum order. No other prices exist
      on this page. */
   const RAAS_PRICE_PER_ISSUE_USD = 5;
-  const RAAS_MIN_ORDER_USD = 25;
   const RAAS_PAYPAL_EMAIL = "syedsinterprises@gmail.com";
   const RAAS_PAYPAL_URL = "https://www.paypal.com/cgi-bin/webscr";
   const RAAS_SITE_URL = "https://seoforge.syedsenterprises.org";
@@ -385,7 +384,7 @@
   function raasOrderTotal(issueCount){
     const n = Math.floor(+issueCount || 0);
     if (n <= 0) return 0;
-    return Math.max(RAAS_MIN_ORDER_USD, n * RAAS_PRICE_PER_ISSUE_USD);
+    return n * RAAS_PRICE_PER_ISSUE_USD;
   }
   /* Order id: SF-YYYYMMDD-NNNN (UTC date, zero-padded random 0–9999). The
      date and random are injected so tests can pin them. */
@@ -439,7 +438,7 @@
     const still = before.filter(function(i){ return openIds[i.id]; });
     return { fixed: fixed, stillOpen: still, fixedCount: fixed.length, stillOpenCount: still.length };
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_MIN_ORDER_USD, RAAS_PAYPAL_EMAIL };
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);

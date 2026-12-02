@@ -35,7 +35,7 @@ Use Node 22 or later. Run npm run check and npm test, then serve the directory w
 - Email/password authentication and password recovery.
 - Forge Assistant — in-site AI agent. Bring your own key (CoArena, Google Gemini free tier, or any OpenAI-compatible provider) or use keyless local answers from your own saved data.
 - Landing hero audit widget — a real Health Check + Speed Score with no signup, and shareable score links (#tab=health&url=…).
-- Pay per issue fixed (RaaS) — run the free audit, pick the issues, pay $5 per fix ($25 minimum) with PayPal; a re-audit proves each fix.
+- Pay per issue fixed (RaaS) — run the free audit, pick the issues, pay $5 per fix with PayPal; a re-audit proves each fix.
 - Admin dashboard for the site owner: platform health, personal totals, PayPal plan, user counts.
 
 Marketplace records are not a public marketplace or order fulfillment system. Ad-network API credentials do not enable automatic revenue synchronization. Public fetch proxies and Bing/DuckDuckGo search can be unavailable or block requests.
