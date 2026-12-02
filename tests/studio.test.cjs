@@ -1,6 +1,6 @@
 const test = require("node:test"), assert = require("node:assert/strict");
 const fs = require("node:fs"), path = require("node:path");
-const {wordpress, promptFor, escapeXml, validateUrl, normalizeSiteUrl, slugify, wpBasicAuth, wpPostPayload, resolveTaxonomy, wpRestUrl, newDraft, isOverdue, sortDraftsByDue, reviewQueue, migrateLegacyDraft, agentEndpoint, agentModel, parseAiSettings, buildAgentRequest, auditHtml, stepPrompt, newRun, RUN_STEPS} = require("../assets/studio.js");
+const {wordpress, promptFor, escapeXml, validateUrl, normalizeSiteUrl, slugify, wpBasicAuth, wpPostPayload, resolveTaxonomy, wpRestUrl, newDraft, isOverdue, sortDraftsByDue, reviewQueue, migrateLegacyDraft, agentEndpoint, agentModel, parseAiSettings, buildAgentRequest, auditHtml, stepPrompt, newRun, parseDraftForScore, scoreDraft, RUN_STEPS} = require("../assets/studio.js");
 
 test("Studio page applies the stored accent and theme like the landing", () => {
   const html = fs.readFileSync(path.join(__dirname, "..", "studio.html"), "utf8");
@@ -172,4 +172,41 @@ test("a new run starts with every step pending", () => {
   assert.deepEqual(Object.keys(r.steps).sort(), [...RUN_STEPS].sort());
   assert.equal(r.steps.brief.status, "pending");
   assert.equal(r.url, "https://example.com");
+});
+
+/* ---------- v2.14.0: draft content score ---------- */
+test("Studio page loads core.js before studio.js and has the score card", () => {
+  const html = fs.readFileSync(path.join(__dirname, "..", "studio.html"), "utf8");
+  assert.ok(html.indexOf("assets/core.js") !== -1 && html.indexOf("assets/core.js") < html.indexOf("assets/studio.js"));
+  assert.match(html, /id="studio-score-btn"/);
+  assert.match(html, /id="studio-score-term"/);
+  assert.match(html, /id="studio-score"/);
+});
+
+test("scoreDraft scores a full draft 8/8 and a bare draft low", () => {
+  const words = Array(1800).fill("word").join(" ");
+  const full = {
+    title: "AI tools for real estate agents",
+    focusTerm: "ai tools",
+    content: "<html><head><title>AI tools for real estate agents</title>"
+      + "<meta name=\"description\" content=\"ai tools for real estate agents: " + "x".repeat(89) + "\">"
+      + "<script type=\"application/ld+json\">{}</script></head><body>"
+      + "<h1>AI tools for real estate agents</h1><h2>What to look for</h2><h2>Pricing</h2>"
+      + "<p>ai tools for real estate agents " + words + "</p>"
+      + "<p>See <a href=\"/guides\">our guides</a> and <a href=\"/pricing\">pricing</a>.</p>"
+      + "<img src=\"/a.jpg\" alt=\"Dashboard screenshot\"><img src=\"/b.jpg\" alt=\"Report view\">"
+      + "</body></html>"
+  };
+  const checks = scoreDraft(full);
+  assert.equal(checks.length, 8);
+  assert.equal(checks.filter(c => c.pass).length, 8);
+  const bare = {title: "Draft", content: "<p>Short draft.</p>"};
+  const bareChecks = scoreDraft(bare);
+  assert.equal(bareChecks.filter(c => c.pass).length, 1); /* only "Image alt text": no images means nothing missing alt */
+  assert.equal(bareChecks.find(c => c.pass).name, "Image alt text");
+  /* parseDraftForScore reads the title field when the content has no <title>,
+     and counts relative links as internal. */
+  const parsed = parseDraftForScore({title: "AI tools for real estate agents", content: "<p>See <a href=\"/about\">about</a> and <a href=\"https://other.example.com/x\">elsewhere</a>.</p>"});
+  assert.equal(parsed.title, "AI tools for real estate agents");
+  assert.equal(parsed.internalLinks, 1);
 });

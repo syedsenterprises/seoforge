@@ -228,7 +228,55 @@ function newRun(url, topic) {
   return {id: newId(), url: String(url || ""), topic: String(topic || ""), createdAt: new Date().toISOString(), steps};
 }
 
-if (typeof module !== "undefined") module.exports = {wordpress, promptFor, escapeXml, validateUrl, normalizeSiteUrl, slugify, wpBasicAuth, wpPostPayload, resolveTaxonomy, wpRestUrl, newDraft, isOverdue, sortDraftsByDue, reviewQueue, migrateLegacyDraft, agentEndpoint, agentModel, parseAiSettings, buildAgentRequest, auditHtml, stepPrompt, newRun, RUN_STEPS, DRAFTS_KEY, WP_KEY, RUNS_KEY, SETTINGS_KEY, LEGACY_KEY, FETCH_PROXY_URL, AI_AGENT_URL, PAGESPEED_URL, AI_SETUP_HINT};
+/* ---------- Draft content score (v2.14.0) ---------- */
+/* Score a Studio draft against the same 8-item checklist the app uses for
+   live pages. Local and free: the draft is already in this browser — no
+   fetch, no meter, no save. Term match uses the draft's focus term when
+   one is set, so the Studio card needs no extra field. */
+function parseDraftForScore(draft){
+  const d = draft || {};
+  const src = String(d.content || "");
+  const body = src.replace(/<script[\s\S]*?<\/script>/gi, " ").replace(/<style[\s\S]*?<\/style>/gi, " ");
+  const titleMatch = body.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleMatch ? titleMatch[1].replace(/\s+/g, " ").trim() : String(d.title || "").trim();
+  let desc = "";
+  const metaTags = body.match(/<meta[^>]*>/gi) || [];
+  for (const tag of metaTags) {
+    if (/name=["']description["']/i.test(tag)) {
+      const m = tag.match(/content=(["'])(.*?)\1/i);
+      if (m) { desc = m[2].trim(); break; }
+    }
+  }
+  if (!desc && d.metaDescription) desc = String(d.metaDescription).trim();
+  const h1Tags = body.match(/<h1[\s>]/gi) || [];
+  const h1TextMatch = body.match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
+  const h1Text = h1TextMatch ? h1TextMatch[1].replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim() : "";
+  const h2Count = (body.match(/<h2[\s>]/gi) || []).length;
+  const text = body.replace(/<[^>]*>/g, " ").replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">").replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'");
+  const wordsArr = text.split(/\s+/).filter(Boolean);
+  const imgs = body.match(/<img[^>]*>/gi) || [];
+  const noAlt = imgs.filter(t => !/alt=(["']).*?\1/i.test(t) || /alt=(["'])\s*\1/i.test(t)).length;
+  /* Internal links: relative hrefs are internal by definition. Absolute
+     links cannot be judged without the site's host, so they are not counted. */
+  const linkTags = body.match(/<a[^>]*href=(["'])(.*?)\1/gi) || [];
+  const internalLinks = linkTags.filter(t => {
+    const m = t.match(/href=(["'])(.*?)\1/i);
+    const h = m ? m[2].trim() : "";
+    return h && !/^(https?:)?\/\//i.test(h) && !/^(mailto|tel|javascript):/i.test(h);
+  }).length;
+  const term = String(d.focusTerm || d.keyword || "").trim();
+  const first100 = wordsArr.slice(0, 100).join(" ");
+  const termCount = term ? (text.toLowerCase().split(term.toLowerCase()).length - 1) : null;
+  return { title, desc, h1s: h1Tags.length, h2s: h2Count, h1Text, words: wordsArr.length, internalLinks, images: imgs.length, noAlt, hasJsonLd: /<script[^>]*type=["']application\/ld\+json["']/i.test(src), term, first100, termCount };
+}
+function scoreDraft(draft){
+  const scorer = (typeof SEOForgeCore !== "undefined" && SEOForgeCore.scoreContent)
+    ? SEOForgeCore.scoreContent
+    : (function(){ try { return require("./core.js").scoreContent; } catch (e) { throw new Error("Content scorer is not available."); } })();
+  return scorer(parseDraftForScore(draft));
+}
+
+if (typeof module !== "undefined") module.exports = {wordpress, promptFor, escapeXml, validateUrl, normalizeSiteUrl, slugify, wpBasicAuth, wpPostPayload, resolveTaxonomy, wpRestUrl, newDraft, isOverdue, sortDraftsByDue, reviewQueue, migrateLegacyDraft, agentEndpoint, agentModel, parseAiSettings, buildAgentRequest, auditHtml, stepPrompt, newRun, parseDraftForScore, scoreDraft, RUN_STEPS, DRAFTS_KEY, WP_KEY, RUNS_KEY, SETTINGS_KEY, LEGACY_KEY, FETCH_PROXY_URL, AI_AGENT_URL, PAGESPEED_URL, AI_SETUP_HINT};
 
 if (typeof document !== "undefined") {
   const $ = id => document.getElementById(id);
@@ -462,6 +510,21 @@ if (typeof document !== "undefined") {
     wpGuard(); setStatus("WordPress connection works.");
   });
   if ($("studio-wp-disconnect")) $("studio-wp-disconnect").onclick = run(() => { wpSession = null; try { localStorage.removeItem(WP_KEY); } catch {} if ($("studio-wp-pass")) $("studio-wp-pass").value = ""; if ($("studio-wp-save")) $("studio-wp-save").checked = false; wpGuard(); setStatus("WordPress disconnected — saved credentials removed."); });
+
+  /* Draft content score (v2.14.0) — local and free: the draft is already in
+     this browser, so nothing is fetched, metered or saved. */
+  if ($("studio-score-btn")) $("studio-score-btn").onclick = run(() => {
+    const termEl = $("studio-score-term");
+    const draft = { title: titleEl.value, content: draftEl.value, focusTerm: termEl ? termEl.value : "" };
+    const checks = scoreDraft(draft);
+    const passed = checks.filter(c => c.pass).length;
+    const box = $("studio-score");
+    if (box) box.innerHTML = '<p><span class="pill ' + (passed===checks.length ? 'ok' : 'warn') + '">' + passed + ' of ' + checks.length + ' checks pass</span></p>'
+      + '<div style="overflow-x:auto"><table><tr><th>Check</th><th>Result</th><th>Evidence</th></tr>'
+      + checks.map(c => '<tr><td><b>' + xml(c.name) + '</b></td><td>' + (c.pass ? '<span class="pill ok">Pass</span>' : c.warn ? '<span class="pill warn">Check</span>' : '<span class="pill bad">Fail</span>') + '</td><td>' + xml(c.detail) + '</td></tr>').join("")
+      + '</table></div><p class="muted">Scored from this draft as written — no fetch, no meter. The 1,800-word bar is the long-form default; adjust it to your site if short pages are the norm.</p>';
+    setStatus("Draft scored: " + passed + " of " + checks.length + " checks pass.");
+  });
 
   /* WordPress publish */
   if ($("studio-publish")) $("studio-publish").onclick = run(async () => {

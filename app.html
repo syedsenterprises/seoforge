@@ -27,7 +27,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SEOForge — App</title>
 <meta name="robots" content="noindex">
-<meta name="description" content="SEOForge v2.13.0: site audit, keyword explorer, rank tracking, link checks, SERP preview, broken-link and redirect checks, schema detector, robots/sitemap tools, content briefs, competitor compare, Search Console &amp; Analytics, ad revenue hub, link marketplace and an in-site AI assistant (your own key). Free plan, Pro $9/month, Agency $29/month, Business custom. Free data sources only, no invented numbers.">
+<meta name="description" content="SEOForge v2.14.0: site audit, keyword explorer, rank tracking, link checks, SERP preview, broken-link and redirect checks, schema detector, robots/sitemap tools, content briefs, competitor compare, Search Console &amp; Analytics, ad revenue hub, link marketplace and an in-site AI assistant (your own key). Free plan, Pro $9/month, Agency $29/month, Business custom. Free data sources only, no invented numbers.">
 <link rel="icon" href="./logo.png" type="image/png">
 <link rel="canonical" href="https://seoforge.syedsenterprises.org/app.html">
 <meta property="og:title" content="SEOForge by Syeds Enterprises — SEO, Ads &amp; Links in One Place">
@@ -123,6 +123,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
   <button data-tab="keywords"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 3h6l7 7-6 6-7-7z"/><circle cx="6" cy="6" r="1.2"/></svg>Keyword Explorer</button>
   <button data-tab="rank"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 13l4-5 3 3 5-7"/><path d="M11 4h3v3"/></svg>Rank Tracker</button>
   <button data-tab="compete"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v12"/><path d="M3 6h10"/><path d="M5 6l-2 4h4z"/><path d="M11 6l-2 4h4z"/></svg>Competitors</button>
+  <button data-tab="brand"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5l2 4.3 4.7.6-3.4 3.2.8 4.6L8 11.9l-4.1 2.3.8-4.6L1.3 6.4 6 5.8z"/></svg>Brand Monitor</button>
   </div>
   <div class="side-group"><span class="side-group-label">Links</span>
   <button data-tab="links"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M6.5 9.5l3-3"/><path d="M7 4.5L8.5 3a3 3 0 014.2 4.2L11.5 8.5"/><path d="M9 11.5L7.5 13a3 3 0 01-4.2-4.2L4.5 7.5"/></svg>Link Verifier</button>
@@ -214,7 +215,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     <details>
       <summary>What each tool measures — and what it never invents</summary>
     <ul class="muted" style="margin:6px 0;padding-left:20px">
-      <li><b>Site Audit:</b> your sitemap fetched through our server-side proxy; PageSpeed Insights (Google). Scores come from Google's API through SEOForge's server key — if the quota is exhausted, the app says so instead of showing a fake score. Your own free API key in Workspace settings uses your own quota instead.</li>
+      <li><b>Site Audit:</b> your sitemap fetched through our server-side proxy; PageSpeed Insights (Google). Scores come from Google's API through SEOForge's server key — if the quota is exhausted, the app says so instead of showing a fake score. Your own free API key in Workspace settings uses your own quota instead. The audit also reads title, meta, H1s, image alt text and JSON-LD from the same fetch — free plans see the first 5 pages, Pro sees all.</li>
       <li><b>Keyword Explorer:</b> live suggestions from Google Suggest. Search volume is <b>not</b> available without a paid keyword API — it is never invented here.</li>
       <li><b>Rank Tracker:</b> checks Bing results, <b>not Google</b> (DuckDuckGo blocks our server, so it is only a fallback). Position is honest for that source only.</li>
       <li><b>Link Verifier:</b> reads the live linking page and reports the real <code>rel</code> attribute (dofollow / nofollow / sponsored / ugc).</li>
@@ -225,6 +226,10 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       <li><b>Revenue Estimator:</b> typical published AdSense RPM ranges by niche — an estimate, never a promise.</li>
       <li><b>Content briefs:</b> headings and word counts come from reading the live top 5 pages (from Bing search results); questions come from Google Suggest.</li>
       <li><b>Compare:</b> when a page cannot be read, the table says so — no numbers are shown for it. A failed fetch is never measured as data.</li>
+      <li><b>Trends (Pro):</b> relative interest from Google Trends (0–100), not search volume — a rising term is a topic signal, not a traffic promise.</li>
+      <li><b>Search Console positions (Pro):</b> average position, clicks and impressions from your own Search Console data, last 28 days vs the previous 28 days.</li>
+      <li><b>Search Console link import (Pro):</b> a CSV you export yourself from Search Console → Links and upload — parsed in this browser only. No DR/DA/toxic scores: those are proprietary paid metrics.</li>
+      <li><b>Brand Monitor (Pro):</b> Bing web results for your brand name — a spot check, not exhaustive monitoring. Prompt exports are for Ahrefs Brand Radar and run inside your Ahrefs account.</li>
     </ul>
     </details>
   </div>
@@ -275,6 +280,11 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     <div class="prog" id="kwProg"></div>
     <div id="kwOut"><p class="muted">No suggestions yet — enter a seed keyword above and tap “Find suggestions”. Suggestions are generated from real pages, not a volume database.</p></div>
   </div>
+  <div class="card">
+    <h2>Google Trends comparison <span class="pill">Pro</span></h2>
+    <p class="muted">Compare your seed keyword with the top suggestions in Google Trends — relative interest (0–100), not search volume.</p>
+    <div id="trendsOut"><p class="muted">Run the Keyword Explorer above first — Trends compares your seed with the top suggestions.</p></div>
+  </div>
 </section>
 
 <!-- ============ RANK TRACKER ============ -->
@@ -297,6 +307,12 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     <button class="btn secondary" id="rkExportBtn">Export rank history (CSV)</button>
     <div id="rkList"></div>
   </div>
+  <div class="card">
+    <h2>Search Console positions <span class="pill">Pro</span></h2>
+    <p class="muted">Average position, clicks and impressions from your own Search Console data — for the keywords you already track. Last 28 days vs the previous 28 days.</p>
+    <button class="btn" id="gscPosBtn">Load positions from Search Console</button>
+    <div id="gscPosOut"><p class="muted">Positions come from your own Google account — connect Google first, then load.</p></div>
+  </div>
 </section>
 
 <!-- ============ LINK VERIFIER ============ -->
@@ -317,6 +333,12 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     <h2>Verified links (saved)</h2>
     <button class="btn secondary" id="lvExportBtn">Export verified links (CSV)</button>
     <div id="lvHistory"></div>
+  </div>
+  <div class="card">
+    <h2>Search Console link import <span class="pill">Pro</span></h2>
+    <p class="muted">GSC has no Links API endpoint, so backlink data enters as a CSV you export yourself from Search Console → Links. The file is parsed in this browser only — nothing is sent anywhere. No DR/DA/toxic scores: those are proprietary paid metrics.</p>
+    <div id="gscLinksGate"></div>
+    <div id="gscLinksOut"></div>
   </div>
 </section>
 
@@ -637,6 +659,17 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     <div id="brOut"><p class="muted">No brief yet — enter a target keyword above and tap “Generate brief”.</p></div>
   </div>
   <div class="card">
+    <h2>Score a page</h2>
+    <p class="muted">Run a page through the basic 8-item on-page checklist — title, meta, headings, length, links, images and schema. Free plan: 10 runs a month; Pro: unlimited.</p>
+    <div class="row">
+      <div><label for="csUrl">Page URL</label><input type="url" id="csUrl" placeholder="e.g. https://example.com/article"></div>
+      <div><label for="csTerm">Target term (optional)</label><input type="text" id="csTerm" placeholder="e.g. ai tools for real estate"></div>
+    </div>
+    <button class="btn" id="csBtn">Score this page</button>
+    <div class="prog" id="csProg"></div>
+    <div id="csOut"></div>
+  </div>
+  <div class="card">
     <h2>Saved briefs</h2>
     <div id="brList"></div>
   </div>
@@ -655,10 +688,42 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     <button class="btn" id="cpBtn">Compare</button>
     <div class="prog" id="cpProg"></div>
     <div id="cpOut"><p class="muted">No comparison yet — enter two URLs above and tap “Compare”.</p></div>
+    <div id="cpGapOut"></div>
   </div>
   <div class="card">
     <h2>Competitors you track</h2>
     <div id="cpList"></div>
+  </div>
+</section>
+
+<!-- ============ BRAND MONITOR (v2.14.0) ============ -->
+<section class="tab" id="tab-brand">
+  <div class="card page-head">
+    <h2>Brand Monitor <span class="pill">Pro</span></h2>
+    <p class="muted">A spot check of where your brand shows up on the web — Bing results for your brand name and its variants — plus a prompt export for Ahrefs Brand Radar. This is a spot check, not exhaustive monitoring; for ongoing coverage, set a free Google Alert.</p>
+    <div id="brandGate"></div>
+    <div id="brandTools" hidden>
+      <div class="row">
+        <div>
+          <label for="brandName">Brand name</label>
+          <input type="text" id="brandName" placeholder="e.g. SEOForge">
+        </div>
+        <div>
+          <label for="brandVariants">Other names people use (comma-separated)</label>
+          <input type="text" id="brandVariants" placeholder="e.g. seo forge, seo-forge">
+        </div>
+      </div>
+      <button class="btn" id="brandMentionBtn">Check mentions</button>
+      <div class="prog" id="brandMentionProg"></div>
+      <div id="brandMentionOut"></div>
+      <hr>
+      <h3>Prompt export for Ahrefs Brand Radar</h3>
+      <p class="muted">Exports a CSV of prompts for your brand and up to three topics — upload it in Ahrefs Brand Radar (Add prompts → Upload file). The check itself runs inside your Ahrefs account.</p>
+      <label for="brandTopics">Topics (up to 3, comma-separated)</label>
+      <input type="text" id="brandTopics" placeholder="e.g. seo tools, ai content, wordpress">
+      <button class="btn secondary" id="brandPromptBtn">Export prompts (CSV)</button>
+      <div id="brandPromptOut"></div>
+    </div>
   </div>
 </section>
 

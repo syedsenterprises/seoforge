@@ -16,7 +16,7 @@ function fakeEl(){
 function app(search=""){
   const elements=new Map();
   for(const match of html.matchAll(/id="([^"]+)"/g)){
-    elements.set(match[1],{value:"",textContent:"",innerHTML:"",hidden:false,style:{},dataset:{},classList:{toggle(){}},listeners:{},addEventListener(name,cb){this.listeners[name]=cb;},querySelectorAll(){return[];},appendChild(){},focus(){},remove(){}});
+    elements.set(match[1],{value:"",textContent:"",innerHTML:"",hidden:false,style:{},dataset:{},classList:{toggle(){}},listeners:{},addEventListener(name,cb){this.listeners[name]=cb;},querySelector(){return fakeEl();},querySelectorAll(){return[];},appendChild(){},focus(){},remove(){}});
   }
   const context={
     console,URL,URLSearchParams,AbortController,TextEncoder,Uint8Array,Date,Math,JSON,Promise,
@@ -449,13 +449,13 @@ test("Session: hasSavedSession honours expiry",()=>{
   a.run('localStorage.setItem("sb-mzbesucdnjecinkdawzy-auth-token", JSON.stringify({access_token:"x", expires_at: Math.floor(Date.now()/1000)-10}))');
   assert.equal(a.run("hasSavedSession()"),false);
 });
-test("Version: one source of truth, 2.13.0 everywhere",()=>{
+test("Version: one source of truth, 2.14.0 everywhere",()=>{
   const a=app();
-  assert.equal(a.run("APP_VERSION"),"2.13.0");
-  assert.equal(JSON.parse(fs.readFileSync("package.json","utf8")).version,"2.13.0");
-  assert.match(fs.readFileSync("supabase/functions/status/index.ts","utf8"),/version:"2\.13\.0"/);
+  assert.equal(a.run("APP_VERSION"),"2.14.0");
+  assert.equal(JSON.parse(fs.readFileSync("package.json","utf8")).version,"2.14.0");
+  assert.match(fs.readFileSync("supabase/functions/status/index.ts","utf8"),/version:"2\.14\.0"/);
   assert.match(html,/data-app-version/);
-  assert.match(landing,/v2\.13\.0/);
+  assert.match(landing,/v2\.14\.0/);
   assert.doesNotMatch(html,/v2\.9/);
   assert.doesNotMatch(landing,/v2\.9/);
 });
@@ -1003,7 +1003,7 @@ test("Trust: score ring, verify link, measured line",()=>{
 });
 /* ---------- v2.11.0: app presentation pass ---------- */
 test("App presentation: every tab section has a page header, the guest action is a quiet text link, 10 site slots",()=>{
-  assert.equal((html.match(/class="card page-head"/g)||[]).length,21);
+  assert.equal((html.match(/class="card page-head"/g)||[]).length,22); /* 21 + Brand Monitor tab (v2.14.0) */
   assert.match(html,/<button type="button" class="text-link" id="authGuestLink">Continue without an account<\/button>/);
   assert.doesNotMatch(html,/headerGuestBtn/); /* no redundant header "Launch app" button — guest entry is the card's quiet link */
   for(let i=1;i<=10;i++) assert.ok(html.includes('id="siteSlot'+i+'"'),"missing siteSlot"+i);
@@ -1042,7 +1042,7 @@ test("Auth view: heading and single primary button always match the mode",()=>{
 function gate(hash){
   const elements=new Map();
   for(const match of html.matchAll(/id="([^"]+)"/g)){
-    elements.set(match[1],{value:"",textContent:"",innerHTML:"",hidden:false,style:{},dataset:{},classList:{toggle(){}},listeners:{},addEventListener(name,cb){this.listeners[name]=cb;},querySelectorAll(){return[];},appendChild(){},focus(){},remove(){}});
+    elements.set(match[1],{value:"",textContent:"",innerHTML:"",hidden:false,style:{},dataset:{},classList:{toggle(){}},listeners:{},addEventListener(name,cb){this.listeners[name]=cb;},querySelector(){return fakeEl();},querySelectorAll(){return[];},appendChild(){},focus(){},remove(){}});
   }
   const m=html.match(/<script>\n\/\* Pre-render gate:[\s\S]*?\}\)\(\);\n<\/script>/);
   assert.ok(m,"pre-render gate script missing from app.html");
@@ -1733,4 +1733,173 @@ test("GA4 purchase fires once, only after the plan is confirmed",()=>{
   assert.equal(a.run("window.__gaEvents[0][2].currency"),"USD");
   assert.equal(a.run("maybeFireGa4Purchase()"),false);
   assert.equal(a.run("window.__gaEvents.length"),1);
+});
+
+/* ---------- v2.14.0: free-tools integration ---------- */
+test("v2.14.0: brand tab and new card ids exist; sidebar has the Brand Monitor button",()=>{
+  const a=app();
+  for(const id of ["tab-brand","brandGate","brandTools","brandName","brandVariants","brandMentionBtn","brandMentionProg","brandMentionOut","brandTopics","brandPromptBtn","brandPromptOut","trendsOut","gscPosBtn","gscPosOut","gscLinksGate","gscLinksOut","csUrl","csTerm","csBtn","csProg","csOut","cpGapOut"]){
+    assert.ok(a.run('document.getElementById("'+id+'")'),"missing #"+id);
+  }
+  assert.match(html,/data-tab="brand"/);
+  assert.match(html,/Brand Monitor/);
+});
+test("v2.14.0: requirePaid denies free, guest and bogus plans and allows pro and admin",()=>{
+  const a=app();
+  a.run("currentUser = null; currentPlan = 'free'");
+  assert.equal(a.run("requirePaid($('gscPosOut'), 'Search Console positions')"),false);
+  assert.match(a.run("$('gscPosOut').innerHTML"),/Pro feature/);
+  assert.match(a.run("$('gscPosOut').innerHTML"),/data-action="upgrade"/);
+  a.run("currentPlan = 'bogus'");
+  assert.equal(a.run("requirePaid($('gscPosOut'), 'Search Console positions')"),false);
+  a.run("currentPlan = 'pro'");
+  assert.equal(a.run("requirePaid($('gscPosOut'), 'Search Console positions')"),true);
+  a.run("currentPlan = 'free'; currentUser = {email: 'syedsinterprises@gmail.com'}");
+  assert.equal(a.run("requirePaid($('gscPosOut'), 'Search Console positions')"),true);
+});
+test("v2.14.0: denied Pro tools never fetch",async()=>{
+  const a=app();
+  a.run("window.__fetchCalls = 0; fetch = function(){ window.__fetchCalls++; return Promise.reject(new Error('fetch must not run')); };");
+  a.run("currentUser = null; currentPlan = 'free'");
+  await a.run("loadGscPositions()");
+  await a.run("runBrandMentions()");
+  a.run("exportBrandPrompts()");
+  assert.equal(a.run("window.__fetchCalls"),0);
+  assert.match(a.run("$('gscPosOut').innerHTML"),/Pro feature/);
+  assert.match(a.run("$('brandMentionOut').innerHTML"),/Pro feature/);
+  assert.match(a.run("$('brandPromptOut').innerHTML"),/Pro feature/);
+});
+test("v2.14.0: brand tab is paywalled for free users and open for Pro",()=>{
+  const a=app();
+  a.run("currentUser = null; currentPlan = 'free'");
+  a.run("showTab('brand')");
+  assert.match(a.run("$('brandGate').innerHTML"),/Pro feature/);
+  assert.equal(a.run("$('brandTools').hidden"),true);
+  a.run("currentPlan = 'pro'");
+  a.run("showTab('brand')");
+  assert.equal(a.run("$('brandGate').innerHTML"),"");
+  assert.equal(a.run("$('brandTools').hidden"),false);
+});
+test("v2.14.0: trends card and GSC positions card are paywalled for free, open for Pro",()=>{
+  const a=app();
+  a.run("currentUser = null; currentPlan = 'free'");
+  a.run("lastKwSeed = 'seo'; lastKwItems = ['seo tools']");
+  a.run("renderTrendsCard()");
+  assert.match(a.run("$('trendsOut').innerHTML"),/Pro feature/);
+  a.run("renderGscPosCard()");
+  assert.match(a.run("$('gscPosOut').innerHTML"),/Pro feature/);
+  a.run("currentPlan = 'pro'");
+  a.run("renderTrendsCard()");
+  assert.match(a.run("$('trendsOut').innerHTML"),/trends\.google\.com/);
+  a.run("renderGscPosCard()");
+  assert.match(a.run("$('gscPosOut').innerHTML"),/Load average position/);
+});
+test("v2.14.0: GSC Links import is paywalled for free and renders the upload for Pro",()=>{
+  const a=app();
+  a.run("currentUser = null; currentPlan = 'free'");
+  a.run("renderLinksImport()");
+  assert.match(a.run("$('gscLinksGate').innerHTML"),/Pro feature/);
+  a.run("currentPlan = 'pro'");
+  a.run("renderLinksImport()");
+  assert.match(a.run("$('gscLinksGate').innerHTML"),/gscLinksFile/);
+});
+test("v2.14.0: brand prompt CSV header is exactly prompt,location,tags",()=>{
+  const a=app();
+  assert.equal(a.run("BRAND_PROMPTS_CSV_HEADER.join(',')"),"prompt,location,tags");
+});
+test("v2.14.0: GSC Links CSV parses quoted fields, detects the section, renders tables",()=>{
+  const a=app();
+  const nl="String.fromCharCode(10)";
+  const sitesCsv="['Top linking sites','Site,Links','\"example.com, inc\",12','foo.com,3'].join("+nl+")";
+  assert.equal(a.run("parseGscLinksCsv("+sitesCsv+").length"),4);
+  assert.equal(a.run("parseGscLinksCsv("+sitesCsv+")[2][0]"),"example.com, inc");
+  assert.equal(a.run("detectGscLinksSection(parseGscLinksCsv("+sitesCsv+"))"),"sites");
+  assert.equal(a.run("detectGscLinksSection(parseGscLinksCsv(['Top linked pages','Page,Links','https://x/,3'].join("+nl+")))"),"pages");
+  assert.equal(a.run("detectGscLinksSection(parseGscLinksCsv(['Top linking text','Text,Links','seo,3'].join("+nl+")))"),"texts");
+  assert.equal(a.run("detectGscLinksSection(parseGscLinksCsv(['Foo,Bar','x,1'].join("+nl+")))"),"");
+  /* The file handler skips title/header rows and renders the data rows. */
+  a.run("FileReader = function(){}; FileReader.prototype.readAsText = function(){ this.result = window.__csv; if(this.onload) this.onload(); };");
+  a.run("window.__csv = "+sitesCsv+";");
+  a.run("currentPlan = 'pro'");
+  a.run("handleGscLinksFile({})");
+  assert.match(a.run("$('gscLinksOut').innerHTML"),/example\.com, inc/);
+  assert.match(a.run("$('gscLinksOut').innerHTML"),/Top linking sites/);
+  assert.match(a.run("$('gscLinksOut').innerHTML"),/Not imported yet/);
+  a.run("window.__csv = ['Foo,Bar','x,1'].join("+nl+");");
+  a.run("handleGscLinksFile({})");
+  assert.match(a.run("$('gscLinksOut').innerHTML"),/Could not tell which Links section/);
+});
+test("v2.14.0: on-page parse reads title/meta/H1/images/JSON-LD and summarises counts",()=>{
+  const a=app();
+  a.run(`window.__doc = {
+    querySelector: function(s){
+      if(s === "title") return {textContent: "AI tools for real estate"};
+      if(s === 'meta[name="description"]') return {getAttribute: function(){ return "A guide to AI tools."; }};
+      if(s === 'meta[name="viewport"]') return {};
+      return null;
+    },
+    querySelectorAll: function(s){
+      if(s === "h1") return [{}, {}];
+      if(s === "img") return [{getAttribute: function(n){ return n === "alt" ? "chart" : null; }}, {getAttribute: function(){ return null; }}];
+      if(s === 'script[type="application/ld+json"]') return [{}];
+      return [];
+    }
+  };`);
+  assert.equal(a.run("parseOnpageDoc(window.__doc, 'https://example.com/p').titleLen"),24);
+  assert.equal(a.run("parseOnpageDoc(window.__doc, 'https://example.com/p').descLen"),20);
+  assert.equal(a.run("parseOnpageDoc(window.__doc, 'https://example.com/p').h1s"),2);
+  assert.equal(a.run("parseOnpageDoc(window.__doc, 'https://example.com/p').noAlt"),1);
+  assert.equal(a.run("parseOnpageDoc(window.__doc, 'https://example.com/p').hasJsonLd"),true);
+  assert.equal(a.run("parseOnpageDoc(window.__doc, 'https://example.com/p').viewport"),true);
+  const counts="onpageCounts([{title:'',titleLen:0,desc:'',descLen:0,h1s:0,imgs:1,noAlt:1,hasJsonLd:false},{title:'x'.repeat(61),titleLen:61,desc:'d'.repeat(200),descLen:200,h1s:2,imgs:0,noAlt:0,hasJsonLd:true}])";
+  assert.equal(a.run(counts+".missingTitle"),1);
+  assert.equal(a.run(counts+".longTitle"),1);
+  assert.equal(a.run(counts+".missingMeta"),1);
+  assert.equal(a.run(counts+".longMeta"),1);
+  assert.equal(a.run(counts+".noH1"),1);
+  assert.equal(a.run(counts+".multiH1"),1);
+  assert.equal(a.run(counts+".imgsNoAlt"),1);
+  assert.equal(a.run(counts+".noJsonLd"),1);
+  const section=a.run("onpageSectionHtml([{url:'https://example.com',title:'T',titleLen:1,desc:'',descLen:0,h1s:0,imgs:0,noAlt:0,hasJsonLd:false}], true)");
+  assert.match(section,/On-page issues/);
+  assert.match(section,/first 5 pages/);
+});
+test("v2.14.0: topic gap lists headings only one page covers",()=>{
+  const a=app();
+  const out=a.run("topicGapHtml({url:'https://a.example.com/p', headings:['Pricing','Setup','FAQ']}, {url:'https://b.example.com/p', headings:['Pricing','Support','FAQ']})");
+  assert.match(out,/Only on a\.example\.com/);
+  assert.match(out,/Setup/);
+  assert.match(out,/Support/);
+  assert.doesNotMatch(out,/Pricing/);
+  assert.match(a.run("topicGapHtml({url:'https://a.example.com/p', readErr:'timeout'}, {url:'https://b.example.com/p', headings:[]})"),/needs both pages readable/);
+});
+test("v2.14.0: content score renders the 8-item checklist",()=>{
+  const a=app();
+  const good="{title:'AI tools for real estate agents', desc:'ai tools for real estate agents: '+'x'.repeat(89), h1s:1, h2s:3, h1Text:'AI tools for real estate agents', words:1800, internalLinks:3, images:2, noAlt:0, hasJsonLd:true, term:'ai tools', first100:'ai tools for real estate agents word word word', termCount:1}";
+  const out=a.run("contentScoreHtml(SEOForgeCore.scoreContent("+good+"))");
+  assert.match(out,/8 of 8 checks pass/);
+});
+test("v2.14.0: free audit shows on-page detail for the first 5 pages only; Pro sees all",async()=>{
+  /* Free: 8 pages crawled, on-page detail for 5. */
+  const free=app();
+  auditSetup(free,8);
+  free.run('fetchViaProxy=async(u)=> u.includes("sitemap") ? {status:200,ok:true,text:__sitemapXml} : {status:200,ok:true,text:"<html><head><title>t</title></head><body>hi</body></html>"};');
+  free.run('runPSI=async()=>({score:80,lcp:"1.0 s",cls:"0",seo:[],finalUrl:"https://example.com"});');
+  await free.run("runAudit(false)");
+  const freeOut=free.elements.get("auditOut").innerHTML;
+  assert.match(freeOut,/Sitemap crawl — 8 URLs/);
+  assert.match(freeOut,/On-page issues — 5 page\(s\) parsed/);
+  assert.match(freeOut,/first 5 pages/);
+  assert.equal(free.run('LS.get("audits", [])[0].onpage.noJsonLd'),5);
+  /* Pro: same 8 pages, on-page detail for all 8, no free note. */
+  const pro=app();
+  auditSetup(pro,8);
+  pro.run("currentPlan = 'pro'");
+  pro.run('fetchViaProxy=async(u)=> u.includes("sitemap") ? {status:200,ok:true,text:__sitemapXml} : {status:200,ok:true,text:"<html><head><title>t</title></head><body>hi</body></html>"};');
+  pro.run('runPSI=async()=>({score:80,lcp:"1.0 s",cls:"0",seo:[],finalUrl:"https://example.com"});');
+  await pro.run("runAudit(false)");
+  const proOut=pro.elements.get("auditOut").innerHTML;
+  assert.match(proOut,/On-page issues — 8 page\(s\) parsed/);
+  assert.doesNotMatch(proOut,/first 5 pages/);
+  assert.equal(pro.run('LS.get("audits", [])[0].onpage.noJsonLd'),8);
 });

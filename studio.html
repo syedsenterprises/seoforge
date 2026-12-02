@@ -10,6 +10,7 @@
   <meta name="description" content="Prepare SEO briefs, plan content refreshes, publish to WordPress and run guided agent workflows.">
   <link rel="stylesheet" href="./assets/styles.css">
   <link rel="stylesheet" href="./assets/studio.css">
+  <script defer src="./assets/core.js"></script>
   <script defer src="./assets/studio.js"></script>
 </head>
 <body>
@@ -96,6 +97,14 @@
           <button class="btn secondary" id="studio-export" type="button">Export WordPress XML</button>
         </div>
         <p class="muted">Saving is explicit, and the open editor also autosaves as you type. In WordPress, open Tools, then Import, then WordPress. Review the imported post under Posts, then Drafts, before publishing.</p>
+
+        <h3>Score this draft</h3>
+        <p class="muted">Run the draft through the basic 8-item on-page checklist — title, meta, headings, length, links, images and schema. Local and free: nothing is fetched, metered or saved.</p>
+        <label>Focus term (optional)
+          <input id="studio-score-term" type="text" placeholder="e.g. ai tools for real estate">
+        </label>
+        <button class="btn secondary" id="studio-score-btn" type="button">Score this draft</button>
+        <div id="studio-score"></div>
 
         <h3>Publish to WordPress</h3>
         <p class="muted" id="studio-wp-note">Connect WordPress above to publish from here.</p>

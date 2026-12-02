@@ -72,9 +72,13 @@ Supabase JS is pinned to 2.119.2.
 
 ## Release status
 
-Current version: **2.13.0**. Live at https://seoforge.syedsenterprises.org/ (GitHub Pages mirror still serves the same build). Deploys go straight to main; CI Verify must pass on the final commit. The account/billing protection SQL (harden-existing.sql, release-usage.sql) is applied to the hosted project and was verified using rolled-back fixtures.
+Current version: **2.14.0**. Live at https://seoforge.syedsenterprises.org/ (GitHub Pages mirror still serves the same build). Deploys go straight to main; CI Verify must pass on the final commit. The account/billing protection SQL (harden-existing.sql, release-usage.sql) is applied to the hosted project and was verified using rolled-back fixtures.
 
 Billing is live via PayPal (live plans, sandbox lifecycle tested end to end). Google OAuth and email (Resend SMTP) are live and verified. Provider credentials and secrets live in Supabase secrets only — never put secrets in GitHub files. Read the operations guide before changing provider configuration.
+
+## v2.14.0
+
+Free SEO tools integrated: Site Audit (on-page detail), Keyword Suggest, Rank Tracking via Search Console, Backlink Check via Search Console Links, Competitor Gap, Brand Monitor (new tab), and Content Helper (8-item checklist + draft scorer in Studio). Free tier gets the 5-page audit preview, basic content score, free Suggest/Bing checks and compare runs; Trends, Search Console positions, Links import, the full Brand Monitor tab and the topic-gap table are Pro. Gating is fail-closed (`requirePaid`, Pro/Admin only) and runs before any fetch.
 
 ## v2.13.0
 

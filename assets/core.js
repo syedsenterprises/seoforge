@@ -243,7 +243,103 @@
       : { name:"SEOForge Speed Score", pass: sfScore >= 70, warn: sfScore >= 50 && sfScore < 70, detail: sfScore + "/100 — " + sfGrade + " (our own measurement — breakdown below)." });
     return checks;
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks };
+  /* Content Helper (v2.14.0): the pre-publish on-page checklist as pure data.
+     Same shape as healthChecks — an array of {name, pass, warn, detail} —
+     so the Brief tab and the Studio Editor score a page the same way. No
+     0–100 "SEO score" is ever invented: each item is pass/fail with the
+     evidence shown. Input: {title, desc, h1s, h2s, h1Text, words,
+     internalLinks, images, noAlt, hasJsonLd, term, first100, termCount}.
+     A missing value is "not measured", never a zero. */
+  function scoreContent(input){
+    const v = input || {};
+    const title = String(v.title||"");
+    const desc = String(v.desc||"");
+    const h1s = v.h1s||0, h2s = v.h2s||0;
+    const h1Text = String(v.h1Text||"");
+    const words = v.words||0;
+    const internalLinks = v.internalLinks||0;
+    const images = v.images||0, noAlt = v.noAlt||0;
+    const hasJsonLd = !!v.hasJsonLd;
+    const term = String(v.term||"").trim();
+    const first100 = String(v.first100||"");
+    const termCount = (v.termCount==null ? null : +v.termCount);
+    const lower = s => String(s||"").toLowerCase();
+    const hasTerm = s => term ? lower(s).indexOf(lower(term)) !== -1 : false;
+    const checks = [];
+    if(!title) checks.push({name:"Title tag", pass:false, warn:false, detail:"No title tag found."});
+    else{
+      const inRange = title.length>=30 && title.length<=60;
+      const ok = inRange && (!term || hasTerm(title));
+      checks.push({name:"Title tag", pass:ok, warn:!ok, detail:'"' + title + '" — ' + title.length + ' characters (ideal 30–60)' + (term ? (hasTerm(title) ? ", contains the target term." : ", target term missing.") : ", no target term entered — length only.")});
+    }
+    if(!desc) checks.push({name:"Meta description", pass:false, warn:false, detail:"No meta description — Google will pick its own snippet."});
+    else{
+      const inRange = desc.length>=120 && desc.length<=160;
+      const ok = inRange && (!term || hasTerm(desc));
+      checks.push({name:"Meta description", pass:ok, warn:!ok, detail:desc.length + ' characters (ideal 120–160)' + (term ? (hasTerm(desc) ? ", contains the target term." : ", target term missing.") : ", no target term entered — length only.")});
+    }
+    const h1Ok = h1s===1 && h2s>=2 && (!term || !h1Text || hasTerm(h1Text));
+    checks.push({name:"Headings", pass:h1Ok, warn:!h1Ok && (h1s>0 || h2s>0), detail:h1s + " H1 tag(s), " + h2s + " H2 tag(s) — one H1 and H2s outlining the sub-topics is the bar" + (term ? (h1Text ? (hasTerm(h1Text) ? ", H1 contains the target term." : ", H1 does not contain the target term.") : ", H1 text not supplied — term check skipped.") : ".")});
+    const wordsOk = words>=1800;
+    checks.push({name:"Word count", pass:wordsOk, warn:!wordsOk && words>=500, detail:words.toLocaleString("en-GB") + " words (long-form bar 1,800 — adjust the bar to your site if short pages are the norm)."});
+    checks.push({name:"Internal links", pass:internalLinks>=2, warn:internalLinks===1, detail:internalLinks + " internal link(s) found (2+ recommended)."});
+    checks.push({name:"Image alt text", pass:images===0 || noAlt===0, warn:noAlt>0 && noAlt<images, detail:images ? noAlt + " of " + images + " images have no alt text." : "No images on the page."});
+    if(!term) checks.push({name:"Target term placement", pass:false, warn:true, detail:"No target term entered — enter one to check placement and density."});
+    else{
+      const inFirst = hasTerm(first100);
+      const density = (termCount!=null && words>0) ? termCount/words*100 : null;
+      const ok = inFirst && density!=null && density<2;
+      checks.push({name:"Target term placement", pass:ok, warn:!ok && inFirst, detail:"Term “" + term + "” " + (inFirst ? "appears in the first 100 words" : "is not in the first 100 words") + (density==null ? "; density not measured (no term count supplied)." : "; density " + density.toFixed(2) + "% (under 2% is the bar).")});
+    }
+    checks.push({name:"Structured data", pass:hasJsonLd, warn:!hasJsonLd, detail:hasJsonLd ? "JSON-LD block present." : "No JSON-LD block found — add Article/FAQPage schema where it fits."});
+    return checks;
+  }
+  /* Brand Monitor (v2.14.0): build an Ahrefs Brand Radar prompt set from
+     fixed templates filled with the brand + topic phrases. Pure — no
+     network. Returns [prompt, location, tags][] (header "prompt,location,
+     tags" is added by the caller when downloading). ~40 prompts with 3
+     topics; fewer with fewer topics; duplicates are removed. */
+  function buildBrandPrompts(brand, topics){
+    const b = String(brand||"").trim().slice(0,120);
+    if(!b) return [];
+    const slug = s => String(s||"").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"").slice(0,80) || "brand";
+    const bSlug = slug(b);
+    const list = (Array.isArray(topics) ? topics : []).map(t => String(t||"").trim()).filter(Boolean).slice(0,3);
+    const tops = list.length ? list : [b];
+    const rows = [];
+    const add = (prompt, tags) => { const p = String(prompt).trim(); if(p && !rows.some(r => r[0].toLowerCase()===p.toLowerCase())) rows.push([p, "us", tags]); };
+    add("What is " + b + "?", bSlug + ", brand");
+    add("Who built " + b + "?", bSlug + ", brand");
+    add(b + " reviews", bSlug + ", brand");
+    add(b + " pricing", bSlug + ", brand");
+    add(b + " alternatives", bSlug + ", brand");
+    tops.forEach(t => {
+      add("What is the best " + t + " tool?", slug(t) + ", " + bSlug);
+      add("How does " + t + " work?", slug(t) + ", " + bSlug);
+      add("What is " + t + "?", slug(t) + ", " + bSlug);
+      add("Best " + t + " tools for beginners?", slug(t) + ", " + bSlug);
+      add("How to get started with " + t + "?", slug(t) + ", " + bSlug);
+    });
+    const t1 = tops[0];
+    add(b + " vs competitors", bSlug + ", comparison");
+    add("Best alternative to " + b + "?", bSlug + ", comparison");
+    add("What is the best " + t1 + " platform?", slug(t1) + ", " + bSlug);
+    add("Top " + t1 + " tools compared", slug(t1) + ", " + bSlug);
+    add("Is " + b + " worth it?", bSlug + ", comparison");
+    add("How does " + b + " compare to other " + t1 + " tools?", slug(t1) + ", " + bSlug);
+    tops.forEach(t => {
+      add("How to use " + b + " for " + t + "?", slug(t) + ", " + bSlug);
+      add("How to set up " + b + " for " + t + "?", slug(t) + ", " + bSlug);
+      add(b + " tutorial for " + t, slug(t) + ", " + bSlug);
+    });
+    add("How to use " + b + "?", bSlug + ", how-to");
+    add(b + " tutorial", bSlug + ", how-to");
+    add(b + " features", bSlug + ", how-to");
+    add("What does " + b + " do?", bSlug + ", how-to");
+    add("Who uses " + b + "?", bSlug + ", how-to");
+    return rows;
+  }
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks, scoreContent, buildBrandPrompts };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);

@@ -7,6 +7,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_r61BK1KPrPVwF6O2AncpnA_vlg_xx6N
 const PAYPAL_SUBSCRIBE_URL = "";
 
 const PLAN_LIMITS = { auditsPerMonth: 5, keywordsTotal: 10, linkChecksPerMonth: 5, briefsPerMonth: 3, comparesPerMonth: 3, toolChecksPerMonth: 10, aiMessagesPerDay: 5, sites: 1 };
+/* On-page audit detail (v2.14.0): the free plan sees the first 5 pages only — Pro sees all crawled pages. */
+const ONPAGE_FREE_PAGES = 5;
 /* Plans (v2.11.0): Free $0 · Pro $9/mo or $90/yr · Agency $29/mo or $290/yr ·
    Business — custom, "Talk to sales" (no PayPal plan; assigned manually by the
    owner via profiles.plan). Pro/Agency/Business are all unlimited on every
@@ -28,7 +30,7 @@ const SITE_SLOT_IDS = ["siteSlot1","siteSlot2","siteSlot3","siteSlot4","siteSlot
 /* Single version source — the header + footer labels are filled from here at load.
    package.json and supabase/functions/status/index.ts must carry the same value
    (enforced by tests/app.test.cjs). */
-const APP_VERSION = "2.13.0";
+const APP_VERSION = "2.14.0";
 /* Owner admin (v2.10.0): the owner's own account has no limits. This is the
    same client-side limit model the app already uses — the limits are UI
    guards, not server enforcement; the server still validates plan on
@@ -205,7 +207,7 @@ function focusAuth(){ showAuthView("signin"); const el = $("authEmail"); if(el) 
 function showAuthMsg(msg){ $("authMsg").textContent = msg; }
 
 /* ---------- tabs ---------- */
-const VALID_TABS = ["dashboard","audit","health","bulk","keywords","rank","compete","links","broken","redirect","brief","serp","schema","robots","gsc","ads","market","estimator","preferences","admin"];
+const VALID_TABS = ["dashboard","audit","health","bulk","keywords","rank","compete","brand","links","broken","redirect","brief","serp","schema","robots","gsc","ads","market","estimator","preferences","admin"];
 /* Deep links: #tab=rank opens the Rank Tracker, etc. Returns "" for anything else.
    The tab parameter may sit after another hash parameter (e.g. the landing's
    "Save this audit" link is #auth=signup&tab=health&url=...), so match tab=
@@ -290,8 +292,8 @@ function showTab(name, push){
   }catch(e){}
   if(name==="dashboard"){ renderDashboard(); renderPlanCard(); }
   if(name==="audit"){ renderAuditHistory(); renderLimitNotes(); }
-  if(name==="rank"){ renderRankList(); renderLimitNotes(); }
-  if(name==="links"){ renderLinkHistory(); renderLimitNotes(); }
+  if(name==="rank"){ renderRankList(); renderLimitNotes(); renderGscPosCard(); }
+  if(name==="links"){ renderLinkHistory(); renderLimitNotes(); renderLinksImport(); }
   if(name==="ads"){ renderRevenue(); }
   if(name==="preferences"){ loadSettings(); renderLimitNotes(); if(capabilitiesState!=="ok") loadCapabilities(); }
   if(name==="market") renderMarket();
@@ -299,6 +301,8 @@ function showTab(name, push){
   if(name==="gsc"){ renderGoogleStatus(); }
   if(name==="brief"){ renderBriefs(); renderLimitNotes(); }
   if(name==="compete"){ renderCompetitors(); renderLimitNotes(); }
+  if(name==="brand"){ renderBrandTab(); renderLimitNotes(); }
+  if(name==="keywords"){ renderTrendsCard(); }
   if(name==="serp" || name==="broken" || name==="redirect" || name==="schema" || name==="robots" || name==="estimator" || name==="health" || name==="bulk"){ renderLimitNotes(); }
   window.scrollTo({top:0});
 }
@@ -927,14 +931,14 @@ function renderPlanCard(){
   if(isAdmin()){
     el.innerHTML = '<h2>Your plan — Admin</h2><p>Signed in as ' + esc(currentUser.email) + '.</p><p><b>Admin — unlimited, no restrictions.</b> No limits on audits, keywords, link checks, briefs, compares or tool checks.</p>';
   }else if(currentPlan === 'pro'){
-    el.innerHTML = '<h2>Your plan — Pro</h2><p><b>Pro is active.</b> Signed in as ' + esc(currentUser.email) + '. Unlimited audits, keywords, link checks, briefs, compares, tool checks and AI messages · 3 sites.</p><button class="btn secondary" data-action="upgrade">See Agency — $29/month</button>';
+    el.innerHTML = '<h2>Your plan — Pro</h2><p><b>Pro is active.</b> Signed in as ' + esc(currentUser.email) + '. Unlimited audits, keywords, link checks, briefs, compares, tool checks and AI messages · 3 sites · Brand Monitor, GSC positions, backlink imports, competitor gaps, Trends.</p><button class="btn secondary" data-action="upgrade">See Agency — $29/month</button>';
   }else if(currentPlan === 'agency'){
     el.innerHTML = '<h2>Your plan — Agency</h2><p><b>Agency is active.</b> Signed in as ' + esc(currentUser.email) + '. Everything in Pro · 10 sites · featured marketplace listings · priority email support.</p>';
   }else if(currentPlan === 'business'){
     el.innerHTML = '<h2>Your plan — Business</h2><p><b>Business is active.</b> Signed in as ' + esc(currentUser.email) + '. Everything in Agency · up to 50 sites · custom limits · dedicated support · custom integrations.</p>';
   }else{
     el.innerHTML = '<h2>Your plan — Free</h2><p>Signed in as ' + esc(currentUser.email) + '.</p>'
-      + '<p class="muted">This month: ' + u.auditsUsed + ' of ' + PLAN_LIMITS.auditsPerMonth + ' audits used · ' + u.linksUsed + ' of ' + PLAN_LIMITS.linkChecksPerMonth + ' link checks used · ' + u.keywordsUsed + ' of ' + PLAN_LIMITS.keywordsTotal + ' keywords tracked · ' + v.briefsUsed + ' of ' + PLAN_LIMITS.briefsPerMonth + ' briefs used · ' + v.comparesUsed + ' of ' + PLAN_LIMITS.comparesPerMonth + ' compares used · ' + v.toolChecksUsed + ' of ' + PLAN_LIMITS.toolChecksPerMonth + ' tool checks used · 1 site · ' + PLAN_LIMITS.aiMessagesPerDay + ' AI messages a day.</p>'
+      + '<p class="muted">This month: ' + u.auditsUsed + ' of ' + PLAN_LIMITS.auditsPerMonth + ' audits used · ' + u.linksUsed + ' of ' + PLAN_LIMITS.linkChecksPerMonth + ' link checks used · ' + u.keywordsUsed + ' of ' + PLAN_LIMITS.keywordsTotal + ' keywords tracked · ' + v.briefsUsed + ' of ' + PLAN_LIMITS.briefsPerMonth + ' briefs used · ' + v.comparesUsed + ' of ' + PLAN_LIMITS.comparesPerMonth + ' compares used · ' + v.toolChecksUsed + ' of ' + PLAN_LIMITS.toolChecksPerMonth + ' tool checks used · 1 site · ' + PLAN_LIMITS.aiMessagesPerDay + ' AI messages a day. Free includes a 5-page audit preview and the basic content score.</p>'
       + '<button class="btn" data-action="upgrade">See plans — from $9/month</button>';
   }
   if(upgradePickerOpen && currentUser && !isAdmin()){
@@ -1150,6 +1154,54 @@ document.addEventListener("click", e => {
   if(t){ e.preventDefault(); auditCancelled = true; cancelAuditRequests(); const p = $("auditProg"); if(p) p.textContent = "Cancelling…"; }
 });
 
+/* On-page parse for the audit crawl (v2.14.0): title/meta/H1/images/JSON-LD
+   from an already-fetched page — no extra request. Pure over the parsed doc,
+   so it is unit testable. */
+function parseOnpageDoc(doc, url){
+  const title = ((doc.querySelector("title")||{}).textContent||"").trim();
+  const m = doc.querySelector('meta[name="description"]');
+  const desc = m ? (m.getAttribute("content")||"") : "";
+  const imgs = [...doc.querySelectorAll("img")];
+  const noAlt = imgs.filter(im => { const a = im.getAttribute("alt"); return a==null || a.trim()===""; }).length;
+  const hasJsonLd = doc.querySelectorAll('script[type="application/ld+json"]').length > 0;
+  const canon = doc.querySelector('link[rel="canonical"]');
+  const viewport = !!doc.querySelector('meta[name="viewport"]');
+  return { url, title, titleLen:title.length, desc, descLen:desc.length, h1s:doc.querySelectorAll("h1").length, imgs:imgs.length, noAlt, hasJsonLd, canonical: canon ? (canon.getAttribute("href")||"") : "", viewport };
+}
+/* Summary counts across parsed on-page rows — also the shape saved on the
+   audit record (additive field `onpage`). */
+function onpageCounts(pages){
+  const c = { missingTitle:0, longTitle:0, shortTitle:0, missingMeta:0, longMeta:0, noH1:0, multiH1:0, imgsNoAlt:0, noJsonLd:0 };
+  (pages||[]).forEach(p => {
+    if(!p.title) c.missingTitle++;
+    else if(p.titleLen>60) c.longTitle++;
+    else if(p.titleLen<30) c.shortTitle++;
+    if(!p.desc) c.missingMeta++;
+    else if(p.descLen>160) c.longMeta++;
+    if(p.h1s===0) c.noH1++;
+    else if(p.h1s>1) c.multiH1++;
+    if(p.noAlt>0) c.imgsNoAlt++;
+    if(!p.hasJsonLd) c.noJsonLd++;
+  });
+  return c;
+}
+/* On-page issues table for the audit crawl (v2.14.0). Pure over parsed rows;
+   gated=true adds the free-plan note. */
+function onpageSectionHtml(pages, gated){
+  const list = pages || [];
+  const c = onpageCounts(list);
+  const pill = (n, label, bad) => n ? '<span class="pill ' + (bad ? 'bad' : 'warn') + '">' + n + ' ' + label + '</span> ' : '';
+  const rows = list.map(p => {
+    const titleCell = p.title ? esc(p.title) + '<br><span class="muted">' + p.titleLen + ' chars</span>' : '<span class="pill bad">missing</span>';
+    const metaCell = p.desc ? p.descLen + ' chars' : '<span class="pill bad">missing</span>';
+    return '<tr><td>' + esc(p.url) + '</td><td>' + titleCell + '</td><td>' + metaCell + '</td><td>' + p.h1s + '</td><td>' + (p.noAlt ? '<span class="pill warn">' + p.noAlt + ' of ' + p.imgs + '</span>' : String(p.imgs)) + '</td><td>' + (p.hasJsonLd ? '<span class="pill ok">yes</span>' : '<span class="pill warn">no</span>') + '</td></tr>';
+  }).join("");
+  return '<h3>On-page issues — ' + list.length + ' page(s) parsed</h3>'
+    + '<p>' + pill(c.missingTitle,"missing title",true) + pill(c.longTitle,"title over 60 chars",true) + pill(c.shortTitle,"title under 30 chars",false) + pill(c.missingMeta,"missing meta",true) + pill(c.longMeta,"meta over 160 chars",false) + pill(c.noH1,"no H1",true) + pill(c.multiH1,"multiple H1",false) + pill(c.imgsNoAlt,"page(s) with images missing alt",false) + pill(c.noJsonLd,"no JSON-LD",false) + (list.length ? '' : '<span class="muted">No pages could be parsed for on-page detail.</span>') + '</p>'
+    + (gated ? '<p class="muted">On-page detail for the first ' + ONPAGE_FREE_PAGES + ' pages on the Free plan — upgrade for all pages.</p>' : '')
+    + measuredLine('title, meta description, H1 count, image alt text and JSON-LD were read from the same live fetch as the status check above')
+    + (rows ? '<div style="overflow-x:auto"><table><tr><th>URL</th><th>Title</th><th>Meta</th><th>H1s</th><th>Images w/o alt</th><th>JSON-LD</th></tr>' + rows + '</table></div>' : '');
+}
 async function runAudit(psiOnly){
   const btn = $("auditBtn"), psiBtn = $("psiBtn");
   auditCancelled = false;
@@ -1228,7 +1280,14 @@ async function runAudit(psiOnly){
         await Promise.all(slice.map(async (u, j) => {
           try{
             const r = await fetchViaProxy(u, 12000, scope);
-            results[i+j] = { url:u, status:r.status, ok:r.ok };
+            const rec2 = { url:u, status:r.status, ok:r.ok };
+            /* On-page detail (v2.14.0): parsed from the same fetch — no extra
+               request. Free sees the first ONPAGE_FREE_PAGES pages only. */
+            const allowOnpage = (isPaidPlan() || isAdmin()) || (i+j) < ONPAGE_FREE_PAGES;
+            if(allowOnpage && r.ok && r.text){
+              try{ rec2.onpage = parseOnpageDoc(new DOMParser().parseFromString(r.text, "text/html"), u); }catch(e){ /* a page that will not parse still counts as checked */ }
+            }
+            results[i+j] = rec2;
           }catch(e){ results[i+j] = { url:u, status:null, ok:false, err:String(e.message||e) }; }
         }));
         checkedN = Math.min(i+BATCH, urls.length);
@@ -1243,6 +1302,8 @@ async function runAudit(psiOnly){
       const done = results.slice(0, checkedN);
       const okN = done.filter(r=>r.ok).length;
       const failN = done.length - okN;
+      const onpageRows = done.filter(r => r.onpage).map(r => r.onpage);
+      const onpageGated = !(isPaidPlan() || isAdmin());
       let rows = done.map(r => {
         const pill = r.ok ? '<span class="pill ok">OK ' + r.status + '</span>'
           : (r.status ? '<span class="pill bad">HTTP ' + r.status + '</span>' : '<span class="pill warn">Proxy error</span>');
@@ -1254,8 +1315,8 @@ async function runAudit(psiOnly){
         + '<p><span class="pill ok">' + okN + ' reachable</span> <span class="pill bad">' + failN + ' failed / proxy errors</span></p>'
         + measuredLine('each URL was fetched live through the server-side proxy; the status is the real HTTP status the page returned')
         + '<p class="muted">“Proxy error” means the free proxy could not fetch that URL — it does not prove the page is down. Retry if you see many of them.</p>'
-        + '<div style="overflow-x:auto"><table><tr><th>URL</th><th>Status</th><th>Note</th></tr>' + rows + '</table></div></div>';
-      const rec = { date:todayISO(), url:site, total:checkedN, ok:okN, failed:failN, psi:null, lcp:null, cls:null };
+        + '<div style="overflow-x:auto"><table><tr><th>URL</th><th>Status</th><th>Note</th></tr>' + rows + '</table></div>' + onpageSectionHtml(onpageRows, onpageGated) + '</div>';
+      const rec = { date:todayISO(), url:site, total:checkedN, ok:okN, failed:failN, psi:null, lcp:null, cls:null, onpage: onpageCounts(onpageRows) };
       /* A save failure (cloud insert error, or a full/disabled localStorage)
          must never erase a good result: warn and keep the table above. */
       try{
@@ -1495,6 +1556,7 @@ async function suggestOne(q){
   const j = JSON.parse(r.text);
   return j[1]||[];
 }
+let lastKwSeed = "", lastKwItems = [];
 async function runKeywords(){
   const btn = $("kwBtn"); btn.disabled = true;
   const out = $("kwOut"), prog = $("kwProg");
@@ -1518,6 +1580,7 @@ async function runKeywords(){
     }));
   }
   const items = [...found.values()].sort((a,b)=>a.localeCompare(b));
+  lastKwSeed = seed; lastKwItems = items;
   prog.textContent = items.length + " unique suggestions from Google Suggest" + (failed ? " (" + failed + " expansions failed — free proxy trouble, not missing keywords)." : ".");
   if(!items.length){
     out.innerHTML = '<div class="err">No suggestions returned. Google Suggest or the free proxy may be unreachable right now — retry in a minute.</div>';
@@ -1553,9 +1616,26 @@ async function runKeywords(){
       }
     }));
   }
+  renderTrendsCard();
   btn.disabled = false;
 }
 $("kwBtn").addEventListener("click", runKeywords);
+
+/* Google Trends comparison (v2.14.0): the Suggest explorer above stays free;
+   the Trends link is Pro-gated — the link is never built for free users.
+   Trends shows relative interest (0–100), not search volume. */
+function renderTrendsCard(){
+  const out = $("trendsOut"); if(!out) return;
+  if(!lastKwSeed){ out.innerHTML = '<p class="muted">Run the Keyword Explorer above first — Trends compares your seed with the top suggestions.</p>'; return; }
+  if(!requirePaid(out, "Google Trends comparison")) return;
+  const terms = [lastKwSeed].concat(lastKwItems.slice(0,4));
+  const url = "https://trends.google.com/trends/explore?" + terms.map(t => "q=" + encodeURIComponent(t)).join("&") + "&geo=US&date=today%2012-m";
+  out.innerHTML = '<p>Compare ' + terms.map(t => '<b>' + esc(t) + '</b>').join(", ") + ' in Google Trends.</p>'
+    + '<p class="muted">Trends shows relative interest (0–100), not search volume — a rising term is a topic signal, not a traffic promise.</p>'
+    + '<p><a class="btn" id="trendsOpenBtn" href="' + esc(url) + '" target="_blank" rel="noopener">Open in Google Trends</a></p>';
+  const btn = out.querySelector("#trendsOpenBtn");
+  if(btn) btn.addEventListener("click", () => trackGA4("trends_open", { terms: terms.length }));
+}
 
 /* ---------- Rank Tracker ---------- */
 function checkKeywordLimit(){
@@ -1808,6 +1888,86 @@ function renderLinkHistory(){
     : '<p class="muted">No verified links saved yet.</p>';
 }
 $("lvBtn").addEventListener("click", runLinkVerify);
+
+/* ---------- Search Console Links import (v2.14.0) ---------- */
+/* GSC has no Links API endpoint, so backlink data enters as a manual CSV
+   export parsed client-side. Pro-gated; the Link Verifier above stays free.
+   Imported data is render-only and is cleared when the tab is shown again. */
+let gscLinksData = { sites:[], pages:[], texts:[] };
+function renderLinksImport(){
+  const box = $("gscLinksGate"); if(!box) return;
+  gscLinksData = { sites:[], pages:[], texts:[] };
+  const out = $("gscLinksOut"); if(out) out.innerHTML = "";
+  if(!requirePaid(box, "Search Console link import")) return;
+  box.innerHTML = '<p class="muted">Export from Search Console → Links: top linking sites, top linked pages, or top linking text (CSV), then upload it here. The file is parsed in this browser only — nothing is sent anywhere.</p>'
+    + '<label for="gscLinksFile">GSC Links CSV export</label>'
+    + '<input type="file" id="gscLinksFile" accept=".csv,text/csv">';
+  const input = box.querySelector("#gscLinksFile");
+  if(input) input.addEventListener("change", () => { const f = input.files && input.files[0]; if(f) handleGscLinksFile(f); });
+}
+/* Minimal CSV parser: quoted fields with commas and "" escapes, BOM stripped. */
+function parseGscLinksCsv(text){
+  const rows = [];
+  let row = [], field = "", quoted = false;
+  const s = String(text||"").replace(/^\uFEFF/, "");
+  for(let i=0;i<s.length;i++){
+    const ch = s[i];
+    if(quoted){
+      if(ch === '"'){ if(s[i+1] === '"'){ field += '"'; i++; } else quoted = false; }
+      else field += ch;
+    }else if(ch === '"'){ quoted = true; }
+    else if(ch === ','){ row.push(field); field = ""; }
+    else if(ch === '\n' || ch === '\r'){ if(ch === '\r' && s[i+1] === '\n') i++; row.push(field); field = ""; if(row.some(c => String(c).trim() !== "")) rows.push(row); row = []; }
+    else field += ch;
+  }
+  if(field !== "" || row.length){ row.push(field); if(row.some(c => String(c).trim() !== "")) rows.push(row); }
+  return rows;
+}
+/* Which Links section is this export? Checked against the header/title rows. */
+function detectGscLinksSection(rows){
+  if(!rows || !rows.length) return "";
+  const h = rows.map(r => r.join(" ")).join(" ").toLowerCase();
+  if(/linking site/.test(h)) return "sites";
+  if(/linked page/.test(h)) return "pages";
+  if(/linking text|anchor/.test(h)) return "texts";
+  return "";
+}
+function renderGscLinksTables(){
+  const out = $("gscLinksOut"); if(!out) return;
+  const slot = (key, title, hint) => {
+    const rows = gscLinksData[key];
+    if(!rows.length) return '<h3>' + title + '</h3><p class="muted">Not imported yet — ' + hint + '</p>';
+    return '<h3>' + title + '</h3><div style="overflow-x:auto"><table><tr><th>' + (key==="sites" ? "Site" : key==="pages" ? "Page" : "Linking text") + '</th><th>Links</th></tr>'
+      + rows.map(r => '<tr><td>' + esc(r.label) + '</td><td>' + esc(r.count) + '</td></tr>').join("") + '</table></div>';
+  };
+  out.innerHTML = '<p class="muted">Imported from your Search Console Links export — parsed in this browser only, never sent anywhere. No DR/DA/toxic scores: those are proprietary paid metrics.</p>'
+    + slot("sites", "Top linking sites", "export Top linking sites from Search Console → Links.")
+    + slot("pages", "Top linked pages", "export Top linked pages from Search Console → Links.")
+    + slot("texts", "Top linking text", "export Top linking text from Search Console → Links.")
+    + '<p><button class="btn small secondary" id="gscLinksClearBtn">Clear imported data</button></p>';
+  const clear = out.querySelector("#gscLinksClearBtn");
+  if(clear) clear.addEventListener("click", () => { gscLinksData = { sites:[], pages:[], texts:[] }; renderGscLinksTables(); });
+}
+function handleGscLinksFile(file){
+  const out = $("gscLinksOut"); if(!out || !file) return;
+  if(!requirePaid(out, "Search Console link import")) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try{
+      const rows = parseGscLinksCsv(reader.result);
+      const section = detectGscLinksSection(rows);
+      if(!section){ out.innerHTML = '<div class="err">Could not tell which Links section this is — export Top linking sites, Top linked pages, or Top linking text from Search Console → Links.</div>'; return; }
+      /* Data rows start at the first row whose second cell is a number —
+         GSC exports carry a title row and a header row above the data. */
+      const start = rows.findIndex(r => r.length >= 2 && /^-?[\d,]+$/.test(String(r[1]).trim()));
+      if(start === -1){ out.innerHTML = '<div class="err">No data rows found in that CSV — check it is a Search Console Links export.</div>'; return; }
+      gscLinksData[section] = rows.slice(start, start+20).map(r => ({ label: String(r[0]||"").trim(), count: String(r[1]==null ? "" : r[1]).trim() })).filter(r => r.label);
+      renderGscLinksTables();
+    }catch(e){ out.innerHTML = '<div class="err">That CSV could not be read: ' + esc(e.message||e) + '</div>'; }
+  };
+  reader.onerror = () => { out.innerHTML = '<div class="err">That file could not be read — try exporting the CSV again.</div>'; };
+  reader.readAsText(file);
+}
 
 /* ---------- Ad Revenue ---------- */
 $("revDate").value = todayISO();
@@ -2471,6 +2631,53 @@ async function runGscReport(){
       + gscRowsTable("Top queries", data.queries || [], "Query");
   }catch(e){ prog.textContent = ""; out.innerHTML = '<div class="err">Search Console report failed: ' + esc(e.message || e) + '</div>'; }
 }
+/* Search Console positions (v2.14.0): average position, clicks and
+   impressions from the user's own GSC data, matched against tracked
+   keywords. Pro-gated — no googleApi call is made for free/guest users. */
+let gscPosRendered = false;
+function renderGscPosCard(){
+  const out = $("gscPosOut"); if(!out || gscPosRendered) return;
+  if(!requirePaid(out, "Search Console positions")) return;
+  out.innerHTML = '<p class="muted">Load average position, clicks and impressions from your own Search Console data — for the keywords you already track.</p>';
+}
+async function loadGscPositions(){
+  const out = $("gscPosOut"); if(!out) return;
+  if(!requirePaid(out, "Search Console positions")) return;
+  if(!googleConnected){ out.innerHTML = '<p class="muted">Connect Google first — Search Console positions come from your own Google account.</p><p><button class="btn" data-action="google-connect">Connect Google</button></p>'; return; }
+  const site = selectedSite();
+  if(!site){ out.innerHTML = '<div class="err">Pick a site first (My sites in Workspace settings, or connect Google to load your verified sites).</div>'; return; }
+  const keywords = S.get("keywords", []);
+  if(!keywords.length){ out.innerHTML = '<p class="muted">No keywords tracked yet — add some in the Rank Tracker above, then load positions.</p>'; return; }
+  out.innerHTML = skeletonHtml(3);
+  const iso = d => d.toISOString().slice(0,10);
+  const end = new Date(), start28 = new Date(Date.now()-27*864e5), endPrev = new Date(Date.now()-28*864e5), startPrev = new Date(Date.now()-55*864e5);
+  try{
+    const [cur, prev] = await Promise.all([
+      googleApi("gsc", { site, startDate: iso(start28), endDate: iso(end) }),
+      googleApi("gsc", { site, startDate: iso(startPrev), endDate: iso(endPrev) })
+    ]);
+    const byQ = rows => { const m = new Map(); (rows||[]).forEach(r => { const k = String((r.keys&&r.keys[0])||"").toLowerCase(); if(k && !m.has(k)) m.set(k, r); }); return m; };
+    const curM = byQ(cur.queries), prevM = byQ(prev.queries);
+    const trs = keywords.map(k => {
+      const row = curM.get(String(k.keyword).toLowerCase());
+      const prow = prevM.get(String(k.keyword).toLowerCase());
+      if(!row) return '<tr><td>' + esc(k.keyword) + '</td><td colspan="4"><span class="muted">Not in Search Console data for this range — not a zero.</span></td></tr>';
+      const pos = row.position==null ? "—" : (+row.position).toFixed(1);
+      let move = "—";
+      if(prow && prow.position!=null && row.position!=null){
+        const d = prow.position - row.position;
+        move = d>0 ? "Up " + d.toFixed(1) : d<0 ? "Down " + Math.abs(d).toFixed(1) : "No change";
+      }else if(!prow || prow.position==null) move = "No previous data";
+      return '<tr><td>' + esc(k.keyword) + '</td><td>' + pos + '</td><td>' + (row.clicks||0) + '</td><td>' + (row.impressions||0) + '</td><td>' + move + '</td></tr>';
+    }).join("");
+    out.innerHTML = '<p class="muted">Source: Google Search Console, last 28 days vs the previous 28 days, for ' + esc(site) + '.</p><div style="overflow-x:auto"><table><tr><th>Keyword</th><th>Avg position</th><th>Clicks</th><th>Impressions</th><th>Movement</th></tr>' + trs + '</table></div>';
+    gscPosRendered = true;
+    trackGA4("gsc_positions_view", { keywords: keywords.length });
+  }catch(e){
+    out.innerHTML = '<div class="err"><b>Could not load positions:</b> ' + esc(e.message||e) + '</div>';
+  }
+}
+$("gscPosBtn").addEventListener("click", loadGscPositions);
 async function loadGa4Props(){
   const prog = $("ga4Prog"); prog.textContent = "Loading your Analytics properties …";
   try{
@@ -2646,6 +2853,17 @@ function v25Usage(){
 }
 function limitBlocked(outEl, used, limit, what){
   outEl.innerHTML = '<div class="warn"><b>Free plan limit reached.</b> You have used ' + used + ' of ' + limit + ' ' + what + ' this month. <button class="btn small" data-action="upgrade">Upgrade to Pro — $9/month</button> for unlimited use.</div>';
+}
+/* Hard Pro gate for the v2.14.0 free-tools additions — NOT a monthly cap.
+   The cap gates exempt guest/local mode; this one does not: no plan means
+   no access. planTier() falls back to free for unknown values and
+   currentPlan defaults to "free", so the check fails closed. */
+function requirePaid(outEl, what){
+  if(isAdmin() || isPaidPlan()) return true;
+  outEl.innerHTML = '<div class="warn"><b>' + esc(what) + ' is a Pro feature.</b> '
+    + 'The free plan includes a 5-page audit preview and the basic content score. '
+    + '<button class="btn small" data-action="upgrade">Upgrade to Pro — $9/month</button> for Trends, GSC positions, backlink imports, competitor gaps and Brand Monitor.</div>';
+  return false;
 }
 function checkToolLimit(outEl){
   if(isAdmin() || S.mode!=='cloud' || isPaidPlan()) return true;
@@ -3380,7 +3598,73 @@ function renderBriefs(){
 }
 $("brBtn").addEventListener("click", runBrief);
 
+/* ---------- Content Helper: score a page (v2.14.0) ---------- */
+/* Score a live page against the 8-item on-page checklist. Metered as one
+   tool check per run (10/month free; unlimited paid) — no hard gate: this
+   is the free tier's basic score. */
+function contentScoreHtml(checks){
+  const rows = checks.map(c => '<tr><td><b>' + esc(c.name) + '</b></td><td>' + (c.pass ? '<span class="pill ok">Pass</span>' : c.warn ? '<span class="pill warn">Check</span>' : '<span class="pill bad">Fail</span>') + '</td><td>' + esc(c.detail) + '</td></tr>').join("");
+  const passed = checks.filter(c => c.pass).length;
+  return '<p><span class="pill ' + (passed===checks.length ? 'ok' : 'warn') + '">' + passed + ' of ' + checks.length + ' checks pass</span></p>'
+    + '<div style="overflow-x:auto"><table><tr><th>Check</th><th>Result</th><th>Evidence</th></tr>' + rows + '</table></div>';
+}
+async function runContentScore(){
+  const btn = $("csBtn"); if(btn.disabled) return; btn.disabled = true;
+  const out = $("csOut"), prog = $("csProg");
+  out.innerHTML = ""; prog.textContent = "";
+  const url = normaliseSite($("csUrl").value);
+  const term = ($("csTerm").value||"").trim();
+  if(!url){ out.innerHTML = '<div class="err">Enter a page URL first.</div>'; btn.disabled = false; return; }
+  if(!checkToolLimit(out)){ btn.disabled = false; return; }
+  prog.textContent = "Reading the page …";
+  try{
+    const { doc } = await fetchPageDoc(url, 20000);
+    const host = (() => { try{ return new URL(url).hostname.replace(/^www\./,""); }catch(e){ return ""; } })();
+    const visible = (() => { const b = doc.body; if(!b) return ""; const c = b.cloneNode(true); c.querySelectorAll("script,style,noscript,svg").forEach(n => n.remove()); return (c.textContent||"").replace(/\s+/g," ").trim(); })();
+    const wordsArr = visible ? visible.split(" ").filter(Boolean) : [];
+    const first100 = wordsArr.slice(0,100).join(" ");
+    const termCount = term ? (visible.toLowerCase().split(term.toLowerCase()).length - 1) : null;
+    const internalLinks = [...doc.querySelectorAll("a[href]")].filter(a => { const h = (a.getAttribute("href")||""); try{ const u = new URL(h, url); return u.hostname.replace(/^www\./,"") === host; }catch(e){ return h.charAt(0) === "/"; } }).length;
+    const imgs = [...doc.querySelectorAll("img")];
+    const noAlt = imgs.filter(im => { const a = im.getAttribute("alt"); return a==null || a.trim()===""; }).length;
+    const title = ((doc.querySelector("title")||{}).textContent||"").trim();
+    const m = doc.querySelector('meta[name="description"]');
+    const desc = m ? (m.getAttribute("content")||"") : "";
+    const h1El = doc.querySelector("h1");
+    const checks = SEOForgeCore.scoreContent({ title, desc, h1s: doc.querySelectorAll("h1").length, h2s: doc.querySelectorAll("h2").length, h1Text: h1El ? (h1El.textContent||"").trim() : "", words: wordsArr.length, internalLinks, images: imgs.length, noAlt, hasJsonLd: doc.querySelectorAll('script[type="application/ld+json"]').length>0, term, first100, termCount });
+    out.innerHTML = contentScoreHtml(checks) + '<p class="muted">Scored from the live page just now — title, meta, headings, words, links, images and schema as read from the page. The 1,800-word bar is the long-form default; adjust it to your site if short pages are the norm.</p>';
+    prog.textContent = "";
+    try{ await recordToolCheck("content-score", url, checks.filter(c=>c.pass).length + " of " + checks.length + " checks pass"); }catch(e){ /* a failed save never erases the score above */ }
+    trackGA4("content_score", { passed: checks.filter(c=>c.pass).length });
+    renderLimitNotes();
+  }catch(e){
+    out.innerHTML = '<div class="err"><b>Score failed:</b> ' + esc(e.message||e) + '</div>'; prog.textContent = "";
+  }finally{ btn.disabled = false; }
+}
+$("csBtn").addEventListener("click", runContentScore);
+
 /* ---------- 9. Competitor Compare ---------- */
+/* Competitor topic gap (v2.14.0): headings one page covers that the other
+   does not — headings only, never copied text. Pure over the two rows. */
+function topicGapHtml(a, b){
+  if(!a || !b) return "";
+  if(a.readErr || b.readErr) return '<p class="muted">Topic gap needs both pages readable — one could not be read.</p>';
+  const norm = s => String(s||"").toLowerCase().replace(/\s+/g," ").trim();
+  const heads = r => (r.headings||[]).map(h => ({ raw:h, key:norm(h) })).filter(h => h.key);
+  const aH = heads(a), bH = heads(b);
+  const bKeys = new Set(bH.map(h => h.key)), aKeys = new Set(aH.map(h => h.key));
+  const uniq = arr => [...new Set(arr)];
+  const onlyA = uniq(aH.filter(h => !bKeys.has(h.key)).map(h => h.raw));
+  const onlyB = uniq(bH.filter(h => !aKeys.has(h.key)).map(h => h.raw));
+  const short = u => { try{ return new URL(u).hostname.replace(/^www\./,""); }catch(e){ return u; } };
+  const list = (items, label) => items.length
+    ? '<h3>' + label + '</h3><ul>' + items.slice(0,10).map(h => '<li>' + esc(h) + '</li>').join("") + '</ul>' + (items.length>10 ? '<p class="muted">…and ' + (items.length-10) + ' more.</p>' : '')
+    : '<h3>' + label + '</h3><p class="muted">None — both pages cover the same headings here.</p>';
+  return '<h3>Topic gap — headings only</h3>'
+    + '<p class="muted">Headings one page covers that the other does not. Headings only — no page text is copied. A gap is a real heading on one side and none on the other.</p>'
+    + list(onlyA, "Only on " + short(a.url))
+    + list(onlyB, "Only on " + short(b.url));
+}
 async function runCompare(){
   const btn = $("cpBtn"); if(btn.disabled) return; btn.disabled = true;
   const out = $("cpOut"), prog = $("cpProg");
@@ -3399,7 +3683,7 @@ async function runCompare(){
        into `title` and then rendered "75 chars" — the error's length
        presented as the page's title length. Now title/desc/h1s/words all stay
        null and the row says "Could not read — retry" with the reason. */
-    let title = null, desc = null, h1s = null, words = null, readErr = null;
+    let title = null, desc = null, h1s = null, words = null, headings = [], readErr = null;
     try{
       const { doc } = await fetchPageDoc(u, 15000);
       title = ((doc.querySelector("title")||{}).textContent||"").trim();
@@ -3407,8 +3691,9 @@ async function runCompare(){
       desc = m ? (m.getAttribute("content")||"") : "";
       h1s = doc.querySelectorAll("h1").length;
       words = pageWordCount(doc);
+      headings = [...doc.querySelectorAll("h2,h3")].map(h => (h.textContent||"").trim()).filter(Boolean);
     }catch(e){ readErr = e.message||e; }
-    rows.push({ url: u, psiScore, psiErr, title, desc, h1s, words, readErr });
+    rows.push({ url: u, psiScore, psiErr, title, desc, h1s, words, headings, readErr });
   }
   const cell = (r, key) => {
     if(key === 'psi') return r.psiScore==null ? '<span class="pill warn">Not checked</span><br><span class="muted">' + esc((r.psiErr||"").slice(0,140)) + '</span>' : '<span class="score" style="font-size:24px">' + r.psiScore + '</span><span class="muted"> /100</span>';
@@ -3430,6 +3715,12 @@ async function runCompare(){
     + '<tr><td><b>Word count</b></td><td>' + cell(rows[0],'words') + '</td><td>' + cell(rows[1],'words') + '</td></tr>'
     + '</table></div>' + measuredLine('each page was read live — the title, meta description, H1 count and word count above are the real values from the pages. PageSpeed is Google\u2019s API: <a href="' + esc(pagespeedVerifyUrl(rows[0].url)) + '" target="_blank" rel="noopener">verify the first score</a> · <a href="' + esc(pagespeedVerifyUrl(rows[1].url)) + '" target="_blank" rel="noopener">verify the second score</a>')
     + '<p class="muted">PageSpeed scores come from Google; the on-page numbers come from reading each page live. Word counts are estimates from visible text.</p>';
+  /* Topic gap (v2.14.0): Pro-gated. The compare itself still ran free. */
+  const gapEl = $("cpGapOut");
+  if(gapEl){
+    if(isPaidPlan() || isAdmin()) gapEl.innerHTML = topicGapHtml(rows[0], rows[1]);
+    else requirePaid(gapEl, "Competitor topic gap");
+  }
   prog.textContent = "";
   try {
     await recordCompetitors([aUrl, bUrl]);
@@ -3486,6 +3777,57 @@ function renderCompetitors(){
   $("cpList").innerHTML = list.length ? list.slice(0,20).map(c => '<div class="listing"><b>' + esc(c.url) + '</b> <span class="muted">— ' + fmtDate(c.date) + '</span></div>').join("") : '<p class="muted">No competitors saved yet.</p>';
 }
 $("cpBtn").addEventListener("click", runCompare);
+
+/* ---------- Brand Monitor (v2.14.0) ---------- */
+const BRAND_PROMPTS_CSV_HEADER = ["prompt","location","tags"];
+/* The whole tab is Pro-gated — the sidebar button stays visible for
+   everyone; the gate happens here, at the tab, and again in each handler. */
+function renderBrandTab(){
+  const gate = $("brandGate"), tools = $("brandTools");
+  if(!gate || !tools) return;
+  if(isPaidPlan() || isAdmin()){ gate.innerHTML = ""; tools.hidden = false; return; }
+  tools.hidden = true;
+  requirePaid(gate, "Brand Monitor");
+}
+async function runBrandMentions(){
+  const out = $("brandMentionOut"); if(!out) return;
+  if(!requirePaid(out, "Brand Monitor")) return;
+  const prog = $("brandMentionProg");
+  const brand = ($("brandName").value||"").trim();
+  const variants = ($("brandVariants").value||"").split(",").map(s => s.trim()).filter(Boolean);
+  if(!brand){ out.innerHTML = '<div class="err">Enter a brand name first.</div>'; return; }
+  const queries = [brand].concat(variants.filter(v => v.toLowerCase() !== brand.toLowerCase()));
+  out.innerHTML = skeletonHtml(3);
+  if(prog) prog.textContent = "Checking mentions …";
+  const results = [];
+  for(const q of queries){
+    try{
+      const top = await serpTopResults(q, 5);
+      results.push({ query:q, items:top });
+    }catch(e){ results.push({ query:q, items:[], error:String(e.message||e) }); }
+  }
+  const total = results.reduce((n,r) => n + r.items.length, 0);
+  out.innerHTML = '<p class="muted">Bing web results — a spot check, not exhaustive monitoring. Re-run weekly, or set a free Google Alert for ongoing coverage.</p>'
+    + results.map(r => '<h3>“' + esc(r.query) + '”</h3>' + (r.error ? '<p class="muted">Search failed: ' + esc(r.error) + '</p>' : r.items.length ? '<ul>' + r.items.map(it => '<li><a href="' + esc(it.url) + '" target="_blank" rel="noopener">' + esc(it.title) + '</a><br><span class="muted">' + esc(it.url) + '</span></li>').join("") + '</ul>' : '<p class="muted">No results for this query.</p>')).join("");
+  if(prog) prog.textContent = "";
+  try{ await recordToolCheck("brand-mentions", brand, total + " result(s)"); }catch(e){ /* a failed save never erases the results above */ }
+  trackGA4("brand_mention_check", { results: total });
+}
+function exportBrandPrompts(){
+  const out = $("brandPromptOut"); if(!out) return;
+  if(!requirePaid(out, "Brand Monitor")) return;
+  const brand = ($("brandName").value||"").trim();
+  const topics = ($("brandTopics").value||"").split(",").map(s => s.trim()).filter(Boolean).slice(0,3);
+  if(!brand){ out.innerHTML = '<div class="err">Enter a brand name first.</div>'; return; }
+  const rows = SEOForgeCore.buildBrandPrompts(brand, topics);
+  if(!rows.length){ out.innerHTML = '<div class="err">No prompts could be built for that brand.</div>'; return; }
+  const slug = brand.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-+|-+$/g,"") || "brand";
+  downloadCSV("seoforge-brand-prompts-" + slug + ".csv", BRAND_PROMPTS_CSV_HEADER, rows);
+  out.innerHTML = '<p class="muted">' + rows.length + ' prompts downloaded as seoforge-brand-prompts-' + esc(slug) + '.csv — upload it in Ahrefs Brand Radar (Add prompts → Upload file). The check itself runs inside your Ahrefs account.</p>';
+  trackGA4("brand_prompts_export", { prompts: rows.length });
+}
+$("brandMentionBtn").addEventListener("click", runBrandMentions);
+$("brandPromptBtn").addEventListener("click", exportBrandPrompts);
 
 /* ---------- 11. Ad Revenue Estimator ---------- */
 const RPM_RANGES = {
@@ -3891,6 +4233,7 @@ function globalSearchTargets(q){
   const out = [];
   if(isUrl) out.push({tab:"audit", label:"Audit " + s, field:"auditUrl", value: s.startsWith("http") ? s : "https://" + s});
   out.push({tab:"keywords", label:"Explore keyword \u201c" + s + "\u201d", field:"seedKw", value:s});
+  if(!isUrl) out.push({tab:"brand", label:"Track brand \u201c" + s + "\u201d", field:"brandName", value:s});
   return out;
 }
 function globalSearchGo(q){

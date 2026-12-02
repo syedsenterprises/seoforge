@@ -157,3 +157,53 @@ test("extractSpeedMetrics reads the raw inputs the Speed Score is built from",()
   const n=core.extractSpeedMetrics(doc,"<html>hello</html>",null);
   assert.equal(n.ttfbMs,null); assert.equal(n.bytes,null); assert.equal(n.compressed,null);
 });
+
+/* ---------- v2.14.0: content score + brand prompts ---------- */
+test("scoreContent: good page passes 8/8, bad page 0/8, boundaries exact",()=>{
+  const good={title:"AI tools for real estate agents",desc:"ai tools for real estate agents: "+"x".repeat(89),h1s:1,h2s:3,h1Text:"AI tools for real estate agents",words:1800,internalLinks:3,images:2,noAlt:0,hasJsonLd:true,term:"ai tools",first100:"ai tools for real estate agents "+"word ".repeat(95),termCount:1};
+  const checks=core.scoreContent(good);
+  assert.equal(checks.length,8);
+  assert.equal(checks.filter(c=>c.pass).length,8);
+  const bad={title:"",desc:"",h1s:0,h2s:0,h1Text:"",words:120,internalLinks:0,images:1,noAlt:1,hasJsonLd:false,term:"ai tools",first100:"word ".repeat(100),termCount:0};
+  assert.equal(core.scoreContent(bad).filter(c=>c.pass).length,0);
+  /* Boundaries: the exact limit passes, one over/under warns or fails. */
+  const over=f=>core.scoreContent({...good,...f});
+  assert.equal(over({title:"ai tools "+"x".repeat(51)}).find(c=>c.name==="Title tag").pass,true); /* 60 chars */
+  assert.equal(over({title:"ai tools "+"x".repeat(52)}).find(c=>c.name==="Title tag").warn,true); /* 61 chars */
+  assert.equal(over({title:"ai tools "+"x".repeat(20)}).find(c=>c.name==="Title tag").warn,true); /* 29 chars */
+  assert.equal(over({desc:"ai tools "+"x".repeat(151)}).find(c=>c.name==="Meta description").pass,true); /* 160 chars */
+  assert.equal(over({desc:"ai tools "+"x".repeat(152)}).find(c=>c.name==="Meta description").warn,true); /* 161 chars */
+  assert.equal(over({words:1799}).find(c=>c.name==="Word count").pass,false);
+  assert.equal(over({words:1800}).find(c=>c.name==="Word count").pass,true);
+  assert.equal(over({h1s:2}).find(c=>c.name==="Headings").warn,true);
+  assert.equal(over({internalLinks:1}).find(c=>c.name==="Internal links").warn,true);
+  assert.equal(over({images:2,noAlt:1}).find(c=>c.name==="Image alt text").warn,true);
+  assert.equal(over({images:1,noAlt:1}).find(c=>c.name==="Image alt text").pass,false);
+  assert.equal(over({images:0,noAlt:0}).find(c=>c.name==="Image alt text").pass,true);
+  assert.equal(over({hasJsonLd:false}).find(c=>c.name==="Structured data").warn,true);
+  assert.equal(over({termCount:null}).find(c=>c.name==="Target term placement").warn,true); /* in first 100, density not measured */
+  assert.equal(over({termCount:40}).find(c=>c.name==="Target term placement").warn,true); /* 2.2% density */
+  assert.equal(over({first100:"word ".repeat(100),termCount:0}).find(c=>c.name==="Target term placement").pass,false); /* term absent */
+  /* No term at all: length-only checks pass, the term check warns, never fails. */
+  const noTerm=core.scoreContent({...good,term:"",first100:"word ".repeat(100),termCount:null});
+  assert.equal(noTerm.length,8);
+  assert.equal(noTerm.filter(c=>c.pass).length,7);
+  assert.equal(noTerm.find(c=>c.name==="Target term placement").warn,true);
+});
+test("buildBrandPrompts: 40 prompts for 3 topics, unique, 3 columns, location us",()=>{
+  const rows=core.buildBrandPrompts("SEOForge",["seo tools","ai content","wordpress"]);
+  assert.equal(rows.length,40);
+  assert.equal(new Set(rows.map(r=>r[0])).size,40);
+  for(const r of rows){
+    assert.equal(r.length,3);
+    assert.equal(r[1],"us");
+    assert.ok(r[0].length>0);
+    assert.match(r[2],/seoforge/);
+  }
+  assert.deepEqual(core.buildBrandPrompts("",["seo tools"]),[]);
+  assert.deepEqual(core.buildBrandPrompts("  ",[]),[]);
+  const noTopics=core.buildBrandPrompts("SEOForge",[]);
+  assert.equal(noTopics.length,23);
+  assert.equal(new Set(noTopics.map(r=>r[0])).size,23);
+  assert.equal(core.buildBrandPrompts("SEOForge",["seo tools"]).length,24);
+});
