@@ -1,0 +1,93 @@
+
+const {test}=require("node:test");
+const assert=require("node:assert/strict");
+const core=require("../assets/core.js");
+
+/* RaaS — "Pay per issue fixed": pricing, PayPal link, order validation and
+   before/after verification. All pure functions in assets/core.js. */
+
+function baseChecks(over){
+  return core.healthChecks(Object.assign({
+    url:"https://example.com",
+    title:"A perfectly sized example title here!",
+    desc:"A meta description that is long enough to pass the one hundred and twenty character minimum and stays under the one sixty maximum.",
+    h1s:1, imgs:2, noAlt:0, viewport:true, psiScore:82, sfScore:87, sfGrade:"Good"
+  }, over||{}));
+}
+
+test("RaaS: a clean audit has no fixable issues",()=>{
+  assert.deepEqual(core.raasFixableIssues(baseChecks(), {psiScore:82, sfScore:87}), []);
+});
+
+test("RaaS: failing checks become $5 issues with stable ids",()=>{
+  const issues=core.raasFixableIssues(baseChecks({title:"Short", desc:""}), {psiScore:82, sfScore:87});
+  assert.equal(issues.length, 2);
+  assert.deepEqual(issues.map(i=>i.id), ["title", "meta-description"]);
+  for(const i of issues) assert.equal(i.priceUsd, 5);
+  assert.match(issues[0].detail, /5 characters/);
+});
+
+test("RaaS: an unmeasured speed check is never charged",()=>{
+  /* Both speed checks fail with a warning when nothing was measured — they
+     are not issues, because there is nothing to fix until the measurement
+     exists. */
+  const issues=core.raasFixableIssues(baseChecks({psiScore:null, sfScore:null}), {psiScore:null, sfScore:null});
+  assert.deepEqual(issues, []);
+  /* The same checks failing with a real measured score ARE issues. */
+  const measured=core.raasFixableIssues(baseChecks({psiScore:30, sfScore:40}), {psiScore:30, sfScore:40});
+  assert.deepEqual(measured.map(i=>i.id), ["pagespeed", "speed-score"]);
+});
+
+test("RaaS: order total is $5 per issue with a $25 minimum",()=>{
+  assert.equal(core.raasOrderTotal(0), 0);
+  assert.equal(core.raasOrderTotal(1), 25);
+  assert.equal(core.raasOrderTotal(4), 25);
+  assert.equal(core.raasOrderTotal(5), 25);
+  assert.equal(core.raasOrderTotal(6), 30);
+  assert.equal(core.raasOrderTotal(8), 40);
+  assert.equal(core.RAAS_PRICE_PER_ISSUE_USD, 5);
+  assert.equal(core.RAAS_MIN_ORDER_USD, 25);
+});
+
+test("RaaS: order ids are SF-YYYYMMDD-NNNN and deterministic",()=>{
+  assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), 42), "SF-20261202-0042");
+  assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), 7), "SF-20261202-0007");
+});
+
+test("RaaS: PayPal link is _xclick to the right business email in USD",()=>{
+  const order={id:"SF-20261202-0042", totalUsd:30, site:"https://example.com", issues:[{id:"title"},{id:"meta-description"},{id:"h1"}]};
+  const url=core.raasPaypalUrl(order);
+  assert.ok(url.startsWith("https://www.paypal.com/cgi-bin/webscr?cmd=_xclick"), url);
+  assert.ok(url.includes("business=syedsinterprises%40gmail.com"), url);
+  assert.ok(url.includes("amount=30.00"), url);
+  assert.ok(url.includes("currency_code=USD"), url);
+  assert.ok(url.includes("custom=SF-20261202-0042"), url);
+  assert.ok(url.includes("item_name=" + encodeURIComponent("SEOForge fix order SF-20261202-0042 - 3 issues for example.com")), url);
+  assert.ok(url.includes("return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/fixes.html?order=SF-20261202-0042&paid=1")), url);
+  assert.equal(core.RAAS_PAYPAL_EMAIL, "syedsinterprises@gmail.com");
+  assert.throws(()=>core.raasPaypalUrl({totalUsd:25}), /order id/);
+  assert.throws(()=>core.raasPaypalUrl({id:"SF-20261202-0042", totalUsd:0}), /total above \$0/);
+});
+
+test("RaaS: order validation catches a missing name, bad email, bad site and no issues",()=>{
+  const good={name:"Asha", email:"asha@example.com", site:"https://example.com", issues:[{id:"title"}]};
+  assert.deepEqual(core.raasValidateOrder(good), []);
+  assert.ok(core.raasValidateOrder({...good, name:""}).length >= 1);
+  assert.ok(core.raasValidateOrder({...good, email:"not-an-email"}).length >= 1);
+  assert.ok(core.raasValidateOrder({...good, site:"javascript:alert(1)"}).length >= 1);
+  assert.ok(core.raasValidateOrder({...good, issues:[]}).length >= 1);
+});
+
+test("RaaS: verification reports fixed vs still-open issues",()=>{
+  const before=[{id:"title", name:"Title tag"}, {id:"meta-description", name:"Meta description"}];
+  const after=baseChecks({title:"A perfectly sized example title here!", desc:""});
+  const result=core.raasVerify(before, after, {psiScore:82, sfScore:87});
+  assert.equal(result.fixedCount, 1);
+  assert.equal(result.stillOpenCount, 1);
+  assert.deepEqual(result.fixed.map(i=>i.id), ["title"]);
+  assert.deepEqual(result.stillOpen.map(i=>i.id), ["meta-description"]);
+  /* Everything fixed: all before-issues pass on the fresh run. */
+  const allFixed=core.raasVerify(before, baseChecks(), {psiScore:82, sfScore:87});
+  assert.equal(allFixed.fixedCount, 2);
+  assert.equal(allFixed.stillOpenCount, 0);
+});

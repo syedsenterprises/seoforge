@@ -339,7 +339,107 @@
     add("Who uses " + b + "?", bSlug + ", how-to");
     return rows;
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks, scoreContent, buildBrandPrompts };
+  /* RaaS — "Pay per issue fixed" (v2.14.0): the client pays per SEO issue
+     fixed, verified by re-running the Health Check. Pure functions so the
+     pricing, PayPal link, order validation and before/after verification
+     are unit-tested and the Fixes page script stays thin. Prices are the
+     launch prices: $5 per issue, $25 minimum order. No other prices exist
+     on this page. */
+  const RAAS_PRICE_PER_ISSUE_USD = 5;
+  const RAAS_MIN_ORDER_USD = 25;
+  const RAAS_PAYPAL_EMAIL = "syedsinterprises@gmail.com";
+  const RAAS_PAYPAL_URL = "https://www.paypal.com/cgi-bin/webscr";
+  const RAAS_SITE_URL = "https://seoforge.syedsenterprises.org";
+  const RAAS_CHECK_IDS = {
+    "HTTPS": "https",
+    "Title tag": "title",
+    "Meta description": "meta-description",
+    "Exactly one H1": "h1",
+    "Image alt text": "image-alt",
+    "Viewport meta tag": "viewport",
+    "Mobile PageSpeed ≥ 50": "pagespeed",
+    "SEOForge Speed Score": "speed-score"
+  };
+  function raasIssueId(name){
+    const n = String(name || "").trim();
+    if (RAAS_CHECK_IDS[n]) return RAAS_CHECK_IDS[n];
+    return n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "issue";
+  }
+  /* A failing Health Check is a fixable issue, except a speed check that
+     could not be measured at all (PageSpeed or Speed Score with no score):
+     there is nothing to fix until the measurement exists, so it is never
+     charged. `measured` carries the raw scores ({psiScore, sfScore}) the
+     caller already has from the audit run. */
+  function raasFixableIssues(checks, measured){
+    const m = measured || {};
+    const list = Array.isArray(checks) ? checks : [];
+    return list.filter(function(c){
+      if (!c || c.pass) return false;
+      if (c.name === "Mobile PageSpeed ≥ 50" && (m.psiScore == null)) return false;
+      if (c.name === "SEOForge Speed Score" && (m.sfScore == null)) return false;
+      return true;
+    }).map(function(c){
+      return { id: raasIssueId(c.name), name: c.name, detail: String(c.detail || ""), priceUsd: RAAS_PRICE_PER_ISSUE_USD };
+    });
+  }
+  function raasOrderTotal(issueCount){
+    const n = Math.floor(+issueCount || 0);
+    if (n <= 0) return 0;
+    return Math.max(RAAS_MIN_ORDER_USD, n * RAAS_PRICE_PER_ISSUE_USD);
+  }
+  /* Order id: SF-YYYYMMDD-NNNN (UTC date, zero-padded random 0–9999). The
+     date and random are injected so tests can pin them. */
+  function raasOrderId(date, rand){
+    let d = date ? new Date(date) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    const y = d.getUTCFullYear();
+    const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    const n = Math.max(0, Math.min(9999, Math.floor(+rand || 0)));
+    return "SF-" + y + mo + day + "-" + String(n).padStart(4, "0");
+  }
+  function raasPaypalUrl(order){
+    const o = order || {};
+    const id = String(o.id || "");
+    const total = +o.totalUsd;
+    if (!id || !isFinite(total) || total <= 0) throw new Error("raasPaypalUrl needs an order id and a total above $0");
+    const host = normHost(o.site);
+    const count = Array.isArray(o.issues) ? o.issues.length : (+o.issueCount || 0);
+    const item = "SEOForge fix order " + id + " - " + count + " issue" + (count === 1 ? "" : "s") + (host ? " for " + host : "");
+    const ret = RAAS_SITE_URL + "/fixes.html?order=" + encodeURIComponent(id) + "&paid=1";
+    const cancel = RAAS_SITE_URL + "/fixes.html?order=" + encodeURIComponent(id);
+    return RAAS_PAYPAL_URL + "?cmd=_xclick"
+      + "&business=" + encodeURIComponent(RAAS_PAYPAL_EMAIL)
+      + "&item_name=" + encodeURIComponent(item)
+      + "&amount=" + total.toFixed(2)
+      + "&currency_code=USD"
+      + "&custom=" + encodeURIComponent(id)
+      + "&return=" + encodeURIComponent(ret)
+      + "&cancel_return=" + encodeURIComponent(cancel);
+  }
+  function raasValidateOrder(order){
+    const o = order || {};
+    const errors = [];
+    const name = String(o.name || "").trim();
+    if (name.length < 2 || name.length > 80) errors.push("Enter your name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.email || "").trim())) errors.push("Enter a valid email address.");
+    if (!normaliseSite(o.site)) errors.push("Enter a valid site URL.");
+    if (!Array.isArray(o.issues) || o.issues.length === 0) errors.push("Select at least one issue to fix.");
+    return errors;
+  }
+  /* Before/after verification: given the issues an order was placed for and
+     a fresh Health Check run, report which issues now pass (fixed) and
+     which are still failing. `measured` is the fresh run's raw scores. */
+  function raasVerify(beforeIssues, afterChecks, measured){
+    const before = Array.isArray(beforeIssues) ? beforeIssues : [];
+    const stillOpen = raasFixableIssues(afterChecks, measured);
+    const openIds = {};
+    stillOpen.forEach(function(i){ openIds[i.id] = true; });
+    const fixed = before.filter(function(i){ return !openIds[i.id]; });
+    const still = before.filter(function(i){ return openIds[i.id]; });
+    return { fixed: fixed, stillOpen: still, fixedCount: fixed.length, stillOpenCount: still.length };
+  }
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_MIN_ORDER_USD, RAAS_PAYPAL_EMAIL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);
