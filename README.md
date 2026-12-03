@@ -1,6 +1,6 @@
 # SEOForge
 
-Free SEO toolkit by Syeds Enterprises — a public SaaS, live at https://seoforge.syedsenterprises.org/. Static HTML/CSS/JavaScript frontend, Supabase Auth/Postgres, and Supabase Edge Functions. No frontend build step.
+Free SEO toolkit by Syed Enterprises — a public SaaS, live at https://seoforge.syedsenterprises.org/. Static HTML/CSS/JavaScript frontend, Supabase Auth/Postgres, and Supabase Edge Functions. No frontend build step.
 
 Free tools on real public data, no invented numbers: site audits and PageSpeed, keyword ideas, rank observations, link checks, content briefs, competitor comparisons, revenue logging and a link marketplace. No backlink index and no keyword-volume database — the site says so plainly instead of faking them.
 
@@ -15,7 +15,7 @@ Billing is live via PayPal. Guest mode works without an account; most tools need
 
 ## Sponsor
 
-SEOForge is built and maintained by Syed Shahed (Syeds Enterprises). If it saves you time, you can sponsor the work: https://github.com/sponsors/syedsenterprises
+SEOForge is built and maintained by Syed Shahed (Syed Enterprises). If it saves you time, you can sponsor the work: https://github.com/sponsors/syedsenterprises
 
 ## Development
 
