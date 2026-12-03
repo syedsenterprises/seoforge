@@ -40,31 +40,67 @@
 </head>
 <body>
 <header class="landing-header"><div class="wrap"><a class="brand" href="../">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="../">Home</a><a href="./">Guides</a><a href="../app.html">Open app</a></nav></div></header>
-<main>
-  <h1>Free Link Checker — Verify Backlinks &amp; Check Any Link</h1>
+<main>  <h1>Free Link Checker — Verify Backlinks &amp; Check Any Link</h1>
   <p class="meta">SEOForge by Syed Enterprises · Free plan</p>
 
   <p>Links are still one of the strongest signals Google uses. But a link only helps if it is actually live, on a real page, and pointing at the right URL. SEOForge's Link Verifier checks all of that — for any link you give it — and tells you plainly what it found.</p>
 
+  <p>This guide explains how the Verifier works, what each part of its answer means, and how to use it before you pay for a link, after a link goes live, and when you are checking your own site for broken links. It also explains what SEOForge deliberately does not do — there is no backlink index here, and no invented authority score — and why that honesty matters.</p>
+
   <div class="cta"><strong>Check a link now:</strong> open the <a href="../app">SEOForge app</a>, go to the Link Verifier, and paste the URL of the page the link sits on.</div>
 
-  <h2>What the Link Verifier checks</h2>
+  <h2>How the Link Verifier works, step by step</h2>
+  <ol>
+    <li><strong>Open the Link Verifier tab in the app.</strong> It is free to use, and it sits alongside the audit, keyword and rank tools.</li>
+    <li><strong>Enter the linking page URL.</strong> This is the address of the page the link sits on — the page that should link to you — for example https://example.com/article. Not your own page: the other site's page.</li>
+    <li><strong>Enter your domain.</strong> Just the domain, for example example.com. The Verifier reads the linking page and reports every link on it that points at your domain.</li>
+    <li><strong>Press "Verify links".</strong> The Verifier fetches the live linking page, finds the links to your domain, and reports each one with its real <code>rel</code> attribute — the attribute as it actually appears in the page, not as anyone promised it would be.</li>
+    <li><strong>Read the result, and save it.</strong> Verified links are saved in the app under "Verified links (saved)", and you can export them as a CSV file. That saved record is your proof of what the link looked like on the day you checked it.</li>
+  </ol>
+  <p>Because the check reads the live page, it can only see what a visitor's browser would see. A link hidden behind a login, loaded only after a script runs, or served differently to different visitors may not appear. If the Verifier finds nothing, that does not always mean the link is absent — but it does mean a normal fetch of that page did not find it, which is itself worth knowing.</p>
+
+  <h2>How to read the result: the rel attribute</h2>
+  <p>Every link the Verifier finds is reported with its real <code>rel</code> attribute. That attribute is what decides how much ranking value the link passes, so it is the most important part of the answer.</p>
   <ul>
-    <li><strong>Is the link live?</strong> Whether the linking page loads at all, or returns an error.</li>
-    <li><strong>Does it point where you think?</strong> Whether the link's destination is the URL you expect, or whether it redirects somewhere else.</li>
-    <li><strong>Is it follow or nofollow?</strong> A nofollow link still sends visitors, but it does not pass ranking value the way a follow link does. Knowing which one you got matters before you pay for it.</li>
+    <li><strong>dofollow (no rel attribute, or rel without nofollow):</strong> an ordinary link. This is the one that passes ranking value. If you paid for a link, this is almost certainly what you were paying for.</li>
+    <li><strong>nofollow:</strong> the link still sends visitors who click it, but it does not pass ranking value the way a follow link does. A nofollow link is not worthless — real visitors are real visitors — but it is not what you paid for if you paid for a follow link.</li>
+    <li><strong>sponsored:</strong> a link the site has marked as paid for. Google expects paid links to carry this marking, and a sponsored link does not pass ranking value. If a seller promised you a follow link and the Verifier shows sponsored, you have your answer.</li>
+    <li><strong>ugc:</strong> a link marked as user-generated content, for example a link in a comment or a forum post. It carries less weight than an editorial link from the site itself.</li>
   </ul>
+  <p>Knowing which one you got matters before you pay for it — and after. Sellers sometimes place a link and remove it a week later, change its rel attribute, or move it to a page Google never indexes. A two-minute check protects the money.</p>
+
+  <h2>Redirects: where the link actually goes</h2>
+  <p>A link can point at one address and land on another, because the destination redirects. The Verifier shows the final URL when it can be read. One honest limit: the free proxies the check runs through follow redirects on their own servers, so the intermediate hops are only shown when the proxy exposes them. You will always see where the link ends up; you will not always see every step it took to get there.</p>
+  <p>What to watch for: a link that redirects to a different domain than the one you expected, a link that redirects to the homepage instead of the page you paid to promote, and a link that lands on an error page. All three mean the link is not doing the job you bought it for, whatever the seller's screenshot showed.</p>
 
   <h2>Before you pay for a link, verify it</h2>
   <p>Paid link listings are a normal part of SEO, and SEOForge itself runs a link marketplace where sites can buy a listing for $20. Whatever the price, the rule is the same: check the link after it goes live. Sellers sometimes place a link and remove it a week later, or put it on a page Google never indexes. A two-minute check protects the money. That is exactly what the Verifier is for — it is the same check we recommend for our own marketplace listings.</p>
+  <p>Use this checklist for any paid link, at any price:</p>
+  <ol>
+    <li><strong>Is the linking page live?</strong> Open it yourself. A page that returns an error carries no link at all.</li>
+    <li><strong>Is the link actually on the page?</strong> Run the Verifier with the page URL and your domain. If it finds nothing, ask the seller where the link is.</li>
+    <li><strong>Is it follow?</strong> Check the rel attribute in the Verifier's result. Nofollow or sponsored is not what a follow-link price buys.</li>
+    <li><strong>Does it point at the right URL?</strong> Check the destination. A link to your homepage when you paid for a link to a product page is a different product.</li>
+    <li><strong>Is the page indexed?</strong> A link on a page Google never indexes is a link nobody will ever count. Search for the page's address to see whether Google knows it exists.</li>
+    <li><strong>Check again in a week.</strong> A link that disappears after seven days was rented, not placed. The Verifier's saved history is your record of what was there and when.</li>
+  </ol>
+
+  <h2>Your own backlinks, from your own data (Pro)</h2>
+  <p>Search Console has no Links API endpoint, so there is no automatic way for any tool to pull your backlink list from Google. What SEOForge offers instead, on Pro, is a link import: you export a CSV yourself from Search Console, under Links, and upload it in the app. The file is parsed in your browser only — nothing is sent anywhere — and the links appear in your workspace, where you can run the Verifier on the ones that matter.</p>
+  <p>What the import does not give you is also stated plainly: no DR, DA or toxic scores. Those are proprietary paid metrics owned by other companies, and any free tool showing them is estimating. Use the import to find which sites link to you, then use the Verifier to check whether those links are still live and still follow.</p>
 
   <h2>What SEOForge does not claim</h2>
   <p>SEOForge does not have a backlink index — a database of every link on the web — and it will not show you a backlink count or a domain authority score for your site. Those databases cost a fortune to build and maintain, and any free tool showing you exact backlink numbers is estimating. What the Verifier does is narrower and honest: it checks the specific links you ask about, live, and reports what it actually found.</p>
+  <p>That narrowness is the point. A backlink count is a vanity number — it tells you how many links someone's database happens to know about. A Verifier result tells you whether the one link you care about is live, follow, and pointing at the right page. For buying, selling, or defending a link, the second answer is the one that matters.</p>
 
   <h2>Broken links on your own site</h2>
-  <p>Run the <a href="./free-seo-audit">free SEO audit</a> on your own pages to catch links that point nowhere. A page full of dead outbound links looks neglected to visitors and to Google, and fixing them takes minutes.</p>
+  <p>Run the <a href="./free-seo-audit">free SEO audit</a> on your own pages to catch links that point nowhere. A page full of dead outbound links looks neglected to visitors and to Google, and fixing them takes minutes. The audit's crawl reports pages that fail to load, so a dead link on your own site shows up as a page that cannot be reached — fix the link, or remove it, and re-run the audit to confirm it is gone.</p>
+  <p>Do the same for links pointing at you from sites you control — a guest post, a directory listing, a partner page. A link that broke when the other site redesigned is a link you already earned and then lost. The Verifier finds it in two minutes.</p>
 
-  <p>Related: <a href="./free-seo-audit">free SEO audit</a> · <a href="./keyword-research">free keyword research</a> · <a href="./rank-tracking">free rank tracking</a></p>
+  <h2>How often to verify</h2>
+  <p>Every paid link: once when it goes live, and again a week later. Every important link you already have: once a month, or whenever your traffic from search drops and you are looking for a cause. A link check is cheap; a missing link you never noticed is expensive.</p>
+
+  <p>Related: <a href="./free-seo-audit">free SEO audit</a> · <a href="./keyword-research">free keyword research</a> · <a href="./rank-tracking">free rank tracking</a> · <a href="./brand-monitoring">brand monitoring</a></p>
 </main>
 <footer class="landing-footer"><p>SEOForge — by Syed Enterprises · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="./">Guides</a></p></footer>
 </body>

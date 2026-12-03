@@ -40,29 +40,69 @@
 </head>
 <body>
 <header class="landing-header"><div class="wrap"><a class="brand" href="../">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="../">Home</a><a href="./">Guides</a><a href="../app.html">Open app</a></nav></div></header>
-<main>
-  <h1>Free Keyword Research Tool — Find Keywords That Fit Your Site</h1>
+<main>  <h1>Free Keyword Research Tool — Find Keywords That Fit Your Site</h1>
   <p class="meta">SEOForge by Syed Enterprises · Free, no sign-up for the audit</p>
 
   <p>Keyword research is choosing the words your pages should rank for. SEOForge's keyword explorer helps you find those words from your own content and from real search data — and it is honest about what it cannot tell you.</p>
 
+  <p>This guide walks through the Keyword Explorer as it actually works: how the suggestions are generated, how to read them, how the difficulty estimate is worked out, and how to turn a list of suggestions into pages that rank. Nothing here is invented — where SEOForge has no data, it says so, instead of showing you a confident-looking number that came from nowhere.</p>
+
   <div class="cta"><strong>Start here:</strong> run a <a href="./free-seo-audit">free SEO audit</a> on your site first, then open the keyword explorer in the <a href="../app">SEOForge app</a> to build your list.</div>
+
+  <h2>How the Keyword Explorer works, step by step</h2>
+  <ol>
+    <li><strong>Open the Keyword Explorer tab in the app.</strong> It sits alongside the audit, rank tracker and link tools, and it is free to use.</li>
+    <li><strong>Type a seed keyword.</strong> This is the short phrase your page is about — for example, "ai tools for real estate". The seed is the starting point, not the answer: the tool expands it into the longer, more specific phrases people actually type.</li>
+    <li><strong>Press "Find suggestions".</strong> The tool asks Google Suggest — the same autocomplete service that fills in the box as you type on Google — for completions of your seed, including question expansions (phrases starting with who, what, how and similar words), buyer expansions (phrases with words like buy, price, best and cheap), and a–z expansions (your seed followed by each letter of the alphabet).</li>
+    <li><strong>Watch the progress count.</strong> The tool reports how many expansions it has checked and how many unique suggestions it has found so far. A run takes a little while, because it is asking Google Suggest many times, once per expansion.</li>
+    <li><strong>Read the list of unique suggestions.</strong> Duplicates are removed, so each phrase appears once. If some expansions fail, the tool tells you how many failed and says plainly that it is free proxy trouble, not missing keywords — the suggestions that did come back are still real.</li>
+  </ol>
+  <p>If no suggestions come back at all, the tool says so and suggests retrying in a minute. That usually means Google Suggest or the free proxy was unreachable at that moment, not that nobody searches for your topic.</p>
+
+  <h2>How to read the suggestions</h2>
+  <p>Every suggestion in the list is a phrase Google Suggest returned for your seed or one of its expansions. That means real people typed something close enough for Google to offer it as a completion. It does not mean the phrase gets a particular number of searches a month — the list carries no volume column, because SEOForge has no keyword-volume database and will not invent one.</p>
+  <p>What the list is good for is breadth: the exact wording people use, the questions they ask, and the longer phrases a short seed hides. A seed like "seo audit" might return "seo audit checklist", "how to do an seo audit for free", "seo audit services near me" and a dozen more. Each of those is a possible page, a possible heading, or a possible section inside a page you already have.</p>
+  <p>Next to each suggestion is a button to save it to the Rank Tracker, so you can watch whether your page climbs for that phrase over time. Saving the phrases you actually plan to target — rather than every suggestion — keeps the tracker useful.</p>
+
+  <h2>The difficulty estimate: Easy, Medium or Hard</h2>
+  <p>For a keyword, SEOForge can estimate how hard it will be to rank. The estimate is built from the live Bing top 10 results for that keyword, and it is labelled as an estimate from the live results — not a paid index.</p>
+  <p>The score runs from 5 to 95 and is built from three counts in those top 10 results: how many of the pages are on large authority domains, how many page titles contain your exact keyword, and how many results are on government or university domains (.gov, .edu and similar). Each of those pushes the score up, because each one means the first page is already occupied by strong, relevant pages. The label follows the score: under 30 is Easy, 30 to 60 is Medium, and above 60 is Hard.</p>
+  <p>Read it as a rough guide, not a verdict. An "Easy" keyword on a brand-new site with no authority is still work, and a "Hard" keyword can be worth chasing if the page behind it is genuinely better than what ranks today. The estimate tells you what you are up against; it does not tell you whether to try.</p>
+
+  <h2>Google Trends comparison (Pro)</h2>
+  <p>Pro users get a Trends comparison in the same tab. After you run the Keyword Explorer, it compares your seed keyword with the top suggestions in Google Trends, showing relative interest on a scale of 0 to 100. That scale is relative, not absolute: a score of 100 means the peak of interest for that term in the period shown, and a score of 50 means half that peak. It is not search volume, and it is not a traffic promise — a rising term is a topic signal, not a guarantee of visitors. What it is good for is choosing between similar phrases: if one suggestion is climbing while another is flat, the climbing one is the better page to write now.</p>
+
+  <h2>Content briefs: what the pages that rank actually contain</h2>
+  <p>Once you have a keyword, the app's content brief tool reads the live top 5 pages for it (from Bing search results) and builds a brief from them: the headings those pages use, their word counts, and the real question suggestions for the keyword from Google Suggest. A brief lists up to 12 suggested headings and up to 10 questions to answer, and shows the competing pages with their word counts so you can see how long a page needs to be to compete.</p>
+  <p>Use the brief as research, not as a template to copy. If all five top pages answer the same three questions, your page needs to answer those three too — and then add the one they all missed. That missing answer is usually the reason a new page can outrank an old one. The free plan includes 3 briefs a month; Pro is unlimited.</p>
 
   <h2>How to pick keywords that work</h2>
   <ol>
     <li><strong>Start with what you actually do.</strong> Write down the words a customer would type to find you. A bakery in Hyderabad would start with "bakery in Hyderabad", not "best cakes in the world".</li>
     <li><strong>Prefer specific over broad.</strong> "Free SEO audit tool" is a better target for a small site than "SEO", which is fought over by companies with huge budgets. Specific phrases — long-tail keywords — bring fewer visitors, but visitors who actually want what you offer.</li>
+    <li><strong>Check the difficulty before you commit.</strong> Run the estimate and look at the top 10 yourself. If the first page is full of large authority sites with your exact phrase in their titles, a new page will struggle. If it is forums, thin pages and mismatched titles, there is room.</li>
     <li><strong>Match the page to the word.</strong> One page, one main keyword. If two pages chase the same word, they compete with each other.</li>
     <li><strong>Use the word naturally.</strong> Put it in the title, the first paragraph, and a heading or two. Do not stuff it into every sentence — Google reads that as spam, and readers bounce.</li>
+    <li><strong>Answer the questions the keyword carries.</strong> The question expansions from the Explorer are the questions real searchers ask. A page that answers them directly is the page that earns the click and keeps the reader.</li>
   </ol>
 
   <h2>What SEOForge does not pretend to know</h2>
   <p>SEOForge does not have a keyword-volume database, and it will not show you a made-up "monthly searches" number. Most free tools that show exact volumes are estimating from small samples or inventing them. What SEOForge does show you is grounded in your own content and in the real search data you connect — your Search Console queries, once you link Google, show the exact words people already used to find you. That is the most honest keyword data a small site can get, because it is your data.</p>
+  <p>The same honesty applies to the difficulty score and the Trends comparison. Both are labelled as what they are: an estimate from live results, and relative interest, not volume. A tool that hides those labels is asking you to trust numbers it cannot explain.</p>
 
   <h2>Where your best keywords already live</h2>
   <p>Connect Search Console in the SEOForge app and look at the queries that already bring you impressions but few clicks. Those are pages Google already thinks are relevant — a better title and a clearer page often turns an impression into a click, with no new content needed. That is the cheapest keyword win there is.</p>
+  <p>Work through that list one query at a time. For each one, check which page it lands on, run the keyword through the Explorer to find its longer variations, and decide whether the page needs a better title, a new section answering the question behind the query, or a whole new page. Pro users can also load Search Console positions in the Rank Tracker — average position, clicks and impressions for the keywords they already track, for the last 28 days against the previous 28 — which makes this job much faster.</p>
 
-  <p>Related: <a href="./free-seo-audit">free SEO audit</a> · <a href="./rank-tracking">free rank tracking</a> · <a href="./check-backlinks">free link checker</a></p>
+  <h2>What to do next</h2>
+  <ol>
+    <li><strong>Build a list of 10 to 20 keywords</strong> from the Explorer, each tied to a real page you have or plan to write. The free plan tracks 10 keywords; Pro is unlimited.</li>
+    <li><strong>Save the ones you will target to the Rank Tracker</strong> so you can watch them move.</li>
+    <li><strong>Write or fix one page per keyword</strong>, using a content brief to see what the ranking pages cover.</li>
+    <li><strong>Re-check in a month.</strong> New pages take weeks to settle. If a page is not moving after a month, re-read it against the brief — is it thinner than the competition, or does it miss the main question?</li>
+  </ol>
+
+  <p>Related: <a href="./free-seo-audit">free SEO audit</a> · <a href="./rank-tracking">free rank tracking</a> · <a href="./check-backlinks">free link checker</a> · <a href="./brand-monitoring">brand monitoring</a></p>
 </main>
 <footer class="landing-footer"><p>SEOForge — by Syed Enterprises · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="./">Guides</a></p></footer>
 </body>

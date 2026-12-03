@@ -40,39 +40,80 @@
 </head>
 <body>
 <header class="landing-header"><div class="wrap"><a class="brand" href="../">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="../">Home</a><a href="./">Guides</a><a href="../app.html">Open app</a></nav></div></header>
-<main>
-  <h1>Free SEO Audit Tool — Check Your Site in Seconds</h1>
+<main>  <h1>Free SEO Audit Tool — Check Your Site in Seconds</h1>
   <p class="meta">SEOForge by Syed Enterprises · Free, no sign-up</p>
 
   <p>An SEO audit tells you what is holding your website back in Google. SEOForge runs a free audit on any public URL — no account, no email, no card. Paste your link, get a score and a list of fixes, in seconds.</p>
 
+  <p>This guide explains what the audit actually does, step by step: how to run it, what each check means, how to read the results, and what to fix first. Everything here describes the tool as it works today. Nothing is estimated or invented — if SEOForge cannot measure something, it says so instead of showing you a made-up number.</p>
+
   <div class="cta"><strong>Run the free audit now:</strong> go to the <a href="../">SEOForge homepage</a>, paste your URL in the audit box, and press run. No sign-up.</div>
 
+  <h2>How the audit runs, step by step</h2>
+  <ol>
+    <li><strong>Enter a site URL — or a sitemap URL directly.</strong> Paste your homepage, any single page, or the address of your sitemap.xml. The audit fetches your sitemap through SEOForge's server-side proxy and crawls the pages it lists, up to 50 URLs. You can lower that number with the "URLs to check" box, which accepts 5 to 50.</li>
+    <li><strong>Pick a device for the speed check.</strong> The PageSpeed strategy defaults to mobile, because that is how most visitors arrive. You can switch it to desktop if that is the audience you care about.</li>
+    <li><strong>Press "Run audit".</strong> The audit reads each page it can reach and measures it. You can cancel a run while it is going. If you only want the speed numbers for one page, use the "PageSpeed only" button instead of a full audit.</li>
+    <li><strong>Read the results on the same page.</strong> There is nothing to download and no report emailed to you. The results appear in the app, and if you have a free account they are saved in your audit history so you can compare them later.</li>
+  </ol>
+  <p>The free plan includes 5 audits a month and 1 site. The on-page detail in a crawl shows the first 5 pages on the free plan; Pro sees all crawled pages. You do not need an account to run the audit as a guest, but a free account is what keeps your history — without it, your results live only in that browser session.</p>
+
   <h2>What the free audit checks</h2>
+  <p>Every check below is read from the same live fetch of the page. The audit does not guess, and a page it cannot fetch is reported as unreadable — a failed fetch is never measured as data.</p>
   <ul>
-    <li><strong>Title tag:</strong> whether your page has one, and whether it is a sensible length. Missing or empty titles are one of the most common basic errors.</li>
-    <li><strong>Meta description:</strong> whether it exists and reads like a real summary of the page. Google often rewrites it, but a good one still helps clicks.</li>
-    <li><strong>Headings:</strong> whether your page has a single clear H1 and a sensible heading structure underneath it.</li>
-    <li><strong>Images:</strong> whether your images carry alt text, so search engines and screen readers know what they show.</li>
-    <li><strong>Speed score:</strong> SEOForge gives your page a 0–100 speed score from its own measurement. It is an honest estimate, not a lab-grade Lighthouse number — the page says so.</li>
-    <li><strong>Basic technical checks:</strong> things like whether the page is reachable, whether it has a canonical URL, and whether the basics a crawler needs are in place.</li>
+    <li><strong>Title tag:</strong> whether your page has one, and how long it is. A missing title is flagged as a problem. A title over 60 characters is flagged as too long, and one under 30 characters as too short. Titles in that range are the ones that usually display in full in search results.</li>
+    <li><strong>Meta description:</strong> whether it exists, and whether it runs over 160 characters. A missing meta description is flagged. Google often rewrites the description it shows, but a good one still helps clicks, because it is the summary a searcher reads before deciding.</li>
+    <li><strong>Headings:</strong> how many H1s the page has. A page with no H1 is flagged, and a page with more than one H1 is flagged too — one clear H1 per page is the rule the audit applies. Empty H1 tags are not counted at all, so a blank heading cannot pass the check by accident.</li>
+    <li><strong>Images:</strong> how many images the page carries, and how many of them are missing alt text. The result shows the count, for example 3 of 12 images without alt text, so you can see whether it is one forgotten image or a site-wide habit.</li>
+    <li><strong>JSON-LD structured data:</strong> whether the page carries any. Having it is marked as a pass; not having it is a warning, not a failure — many plain pages rank perfectly well without it, but it is how you become eligible for richer results.</li>
+    <li><strong>Canonical URL:</strong> whether the page declares one. A canonical tells Google which version of a page is the real one when the same content can be reached at more than one address.</li>
+    <li><strong>Viewport tag:</strong> whether the page declares one, which is the basic marker of a page built to work on phones.</li>
+    <li><strong>Reachability:</strong> whether each page in the crawl actually loads. A page that returns an error is listed as a problem, not silently skipped.</li>
   </ul>
+
+  <h2>Two speed scores — and why there are two</h2>
+  <p>The audit shows two different speed numbers, and they are not the same thing.</p>
+  <ul>
+    <li><strong>PageSpeed score (0–100):</strong> this comes from Google's PageSpeed Insights API, through SEOForge's server key. It is Google's own measurement, and you can verify it yourself — the audit links to the PageSpeed result for your URL so you can check the number independently. If Google's quota is exhausted, the app says so instead of showing a fake score. If you have your own free PageSpeed API key, you can add it in Workspace settings and the audit will use your own quota instead.</li>
+    <li><strong>SEOForge Speed Score:</strong> this is SEOForge's own measurement, worked out deterministically from the same page fetch as the rest of the audit. It runs even when the PageSpeed quota is out, so a busy day at Google does not leave you with no speed number at all. It is an honest estimate from the fetched page, not a lab-grade Lighthouse number, and the app says so.</li>
+  </ul>
+  <p>PageSpeed scores vary from run to run — Google measures a live page over the network, and the network changes. The Speed Score is steadier, because it comes from the same fetch every time. If the two disagree, trust PageSpeed for what Google thinks and the Speed Score for whether your page itself changed.</p>
+
+  <h2>How to read the results</h2>
+  <p>The audit shows an on-page issues table: one row per page parsed, with the URL, the title and its character count, the meta description length, the H1 count, the images missing alt text, and whether JSON-LD is present. Above the table, a summary counts the problems across all pages — how many are missing a title, how many have a title over 60 characters, how many have no H1, how many pages have images missing alt text, and so on.</p>
+  <p>Failing checks are labelled Fail, so there is no guessing about what is broken and what is only a warning. A missing title or a missing H1 is a failure. A missing meta description is a failure. A title under 30 characters, a meta description over 160 characters, multiple H1s, images missing alt text, or no JSON-LD are warnings — worth fixing, but not the first thing to fix.</p>
+  <p>Below the results, your past audits are listed, and you can export them as a CSV file. Once you have two or more scored audits, the app also draws a PageSpeed trend, so you can see whether your site is getting faster or slower over time instead of judging it on a single day's number.</p>
+
+  <h2>What to fix first</h2>
+  <ol>
+    <li><strong>Fix the red items first.</strong> Missing titles, missing meta descriptions and missing H1s are quick wins. A page with no title is a page Google has to describe for you, and it will usually do a worse job than you would.</li>
+    <li><strong>Fix the long titles.</strong> A title over 60 characters gets cut off in search results. Shorten it to the words that matter, and put the most important words first.</li>
+    <li><strong>Fix the images.</strong> Add alt text that describes the image in a few words. Do it for the images on your most visited pages first — the audit tells you exactly how many images on each page need it.</li>
+    <li><strong>Add JSON-LD where it fits.</strong> Product, article, recipe and FAQ pages all have standard formats. It is a warning, not a failure, so do this after the failures are gone.</li>
+    <li><strong>Re-run the audit.</strong> After you change something, run the audit again to confirm the fix landed. The before-and-after is the proof — your memory of what you changed is not.</li>
+  </ol>
+  <p>If you would rather pay someone to do the fixes, SEOForge's <a href="../fixes">/fixes page</a> lets you pick the issues you want fixed at $5 per issue, flat, with no minimum, paid through PayPal. A re-audit after the fix proves the work was done.</p>
+
+  <h2>The quick version: the SEO Health Checklist</h2>
+  <p>If a full crawl is more than you need, the app also has an SEO Health Checklist: eight live checks on a single URL — HTTPS, title length, meta description, exactly one H1, image alt text, viewport tag, mobile PageSpeed score, and the SEOForge Speed Score. The free plan includes 10 runs a month. The PageSpeed check in it counts as one of your monthly site audits, so use it when you want a fast answer on one page, and the full audit when you want the whole site.</p>
 
   <h2>What it does not do</h2>
   <p>SEOForge shows you only what it actually measured. It does not invent a backlink count, a domain authority score, or keyword volumes it has no data for. If a tool shows you those numbers for free, ask where they came from — most are estimates, and some are made up. Our audit sticks to what can be checked on the live page.</p>
+  <p>It also does not check pages Google cannot reach. If a page is behind a login, blocked by robots rules, or only exists on your own computer, the audit cannot fetch it and will say so. That is a limit of any audit tool, not a bug: an audit can only measure a public page.</p>
 
-  <h2>How to use your audit result</h2>
-  <ol>
-    <li><strong>Fix the red items first.</strong> Missing titles, missing meta descriptions and missing H1s are quick wins.</li>
-    <li><strong>Fix the images.</strong> Add alt text that describes the image in a few words.</li>
-    <li><strong>Re-run the audit.</strong> After you change something, run the audit again to confirm the fix landed.</li>
-    <li><strong>Save it.</strong> Create a free account to keep your audits, track the same pages over time, and connect Search Console to see your real clicks and impressions next to the audit.</li>
-  </ol>
+  <h2>Common mistakes to avoid</h2>
+  <ul>
+    <li><strong>Auditing only the homepage.</strong> The homepage is usually the best-kept page on a site. The problems live on the pages nobody looked at in months. Run the crawl, not just one URL.</li>
+    <li><strong>Auditing a staging site.</strong> A copy of your site on a test address will give you results for the test address. Audit the live address your visitors actually use.</li>
+    <li><strong>Treating the Speed Score as a Lighthouse score.</strong> They are different measurements. Compare PageSpeed with PageSpeed, and Speed Score with Speed Score.</li>
+    <li><strong>Fixing everything at once and never re-running.</strong> Change one batch of things, re-run, and check the count of failures went down. That is how you know the fixes worked.</li>
+    <li><strong>Chasing a perfect score.</strong> A page can score well and still rank badly if the content is thin or nobody links to it. The audit checks the technical basics; the content and the links are separate jobs, and SEOForge has guides for both.</li>
+  </ul>
 
   <h2>How often should you audit?</h2>
-  <p>Once after every big change to a page, and once a month for your most important pages. An audit is a snapshot, not a one-time cure — pages drift as you edit them, and Google's view of them changes too.</p>
+  <p>Once after every big change to a page, and once a month for your most important pages. An audit is a snapshot, not a one-time cure — pages drift as you edit them, and Google's view of them changes too. With 5 free audits a month, a small site can re-check its main pages every month without paying anything.</p>
 
-  <p>Related: <a href="./keyword-research">free keyword research</a> · <a href="./rank-tracking">free rank tracking</a> · <a href="./check-backlinks">free link checker</a></p>
+  <p>Related: <a href="./keyword-research">free keyword research</a> · <a href="./rank-tracking">free rank tracking</a> · <a href="./check-backlinks">free link checker</a> · <a href="./brand-monitoring">brand monitoring</a></p>
 </main>
 <footer class="landing-footer"><p>SEOForge — by Syed Enterprises · <a href="../privacy.html">Privacy</a> · <a href="../terms.html">Terms</a> · <a href="./">Guides</a></p></footer>
 </body>
