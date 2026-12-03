@@ -462,7 +462,80 @@
     const still = before.filter(function(i){ return openIds[i.id]; });
     return { fixed: fixed, stillOpen: still, fixedCount: fixed.length, stillOpenCount: still.length };
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL };
+  /* RaaS links — "Pay per live backlink": the client pays per live link
+     on one of our own sites, verified live, pay after verification only.
+     Pure functions so the pricing, PayPal link and order validation are
+     unit-tested and the RaaS pages stay thin. Prices are the launch
+     prices: $30 per link, $25 each for 5 or more. This is a separate
+     product line from "Pay per issue fixed" above — its functions and
+     prices are untouched. */
+  const RAAS_LINK_PRICE_USD = 30;
+  const RAAS_LINK_BULK_PRICE_USD = 25;
+  const RAAS_LINK_BULK_MIN = 5;
+  const RAAS_LINK_SITES = ["lookforit.xyz", "estatepath.online", "syedsenterprises.org", "any"];
+  function raasLinkUnitPrice(linkCount){
+    const n = Math.floor(+linkCount || 0);
+    return n >= RAAS_LINK_BULK_MIN ? RAAS_LINK_BULK_PRICE_USD : RAAS_LINK_PRICE_USD;
+  }
+  function raasLinkOrderTotal(linkCount){
+    const n = Math.floor(+linkCount || 0);
+    if (n <= 0) return 0;
+    return n * raasLinkUnitPrice(n);
+  }
+  /* Order id: RAAS-YYYYMMDD-XXXX (UTC date, 4 uppercase letters/digits).
+     The random part is injected so tests can pin it; without it a random
+     4-character code is generated, as the standalone order page does. */
+  function raasLinkOrderId(date, rand){
+    let d = date ? new Date(date) : new Date();
+    if (isNaN(d.getTime())) d = new Date();
+    const y = d.getUTCFullYear();
+    const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
+    const day = String(d.getUTCDate()).padStart(2, "0");
+    let code = String(rand || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+    if (code.length < 4) {
+      const gen = Math.random().toString(36).slice(2, 6).toUpperCase();
+      code = (code + gen + "XXXX").slice(0, 4);
+    }
+    return "RAAS-" + y + mo + day + "-" + code;
+  }
+  function raasLinkPaypalUrl(order){
+    const o = order || {};
+    const id = String(o.id || "");
+    const total = +o.totalUsd;
+    if (!id || !isFinite(total) || total <= 0) throw new Error("raasLinkPaypalUrl needs an order id and a total above $0");
+    const n = Math.floor(+o.linkCount || 0);
+    const host = normHost(o.hostPage) || normHost(o.site) || "";
+    const item = "RaaS live backlink order " + id + " - " + (n > 0 ? n + " link" + (n === 1 ? "" : "s") : "link") + (host ? " on " + host : "");
+    const ret = RAAS_SITE_URL + "/raas/proof?order=" + encodeURIComponent(id) + "&paid=1";
+    const cancel = RAAS_SITE_URL + "/raas/proof?order=" + encodeURIComponent(id);
+    /* Same pattern as raasPaypalUrl (fixes): the order id travels in
+       `custom` (PayPal returns it on IPN) AND in `invoice`, which PayPal
+       displays on the checkout page. */
+    return RAAS_PAYPAL_URL + "?cmd=_xclick"
+      + "&business=" + encodeURIComponent(RAAS_PAYPAL_EMAIL)
+      + "&item_name=" + encodeURIComponent(item)
+      + "&amount=" + total.toFixed(2)
+      + "&currency_code=USD"
+      + "&custom=" + encodeURIComponent(id)
+      + "&invoice=" + encodeURIComponent(id)
+      + "&return=" + encodeURIComponent(ret)
+      + "&cancel_return=" + encodeURIComponent(cancel);
+  }
+  function raasLinkValidateOrder(order){
+    const o = order || {};
+    const errors = [];
+    const name = String(o.name || "").trim();
+    if (name.length < 2 || name.length > 80) errors.push("Enter your name.");
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(o.email || "").trim())) errors.push("Enter a valid email address.");
+    if (!RAAS_LINK_SITES.includes(String(o.site || "").trim())) errors.push("Pick a site for the link.");
+    const n = Math.floor(+o.links || 0);
+    if (n < 1 || n > 10) errors.push("Order between 1 and 10 links.");
+    if (!normaliseSite(o.targetUrl)) errors.push("Enter a valid target URL.");
+    const anchor = String(o.anchor || "").trim();
+    if (anchor.length < 1 || anchor.length > 80) errors.push("Enter anchor text (up to 80 characters).");
+    return errors;
+  }
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL, raasLinkUnitPrice, raasLinkOrderTotal, raasLinkOrderId, raasLinkPaypalUrl, raasLinkValidateOrder, RAAS_LINK_PRICE_USD, RAAS_LINK_BULK_PRICE_USD, RAAS_LINK_BULK_MIN, RAAS_LINK_SITES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);

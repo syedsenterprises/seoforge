@@ -16,6 +16,9 @@ const PAGES = [
   "/guides/free-seo-audit.html",
   "/guides/keyword-research.html",
   "/guides/rank-tracking.html",
+  "/raas/",
+  "/raas/order",
+  "/raas/proof",
 ];
 (async () => {
   const failures = [];

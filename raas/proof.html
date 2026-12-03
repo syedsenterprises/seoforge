@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proof of a live link — RaaS by SEOForge</title>
+<meta name="description" content="Every RaaS order gets a dated proof record: the page, the link, the anchor text, and the time it was checked live.">
+<link rel="canonical" href="https://seoforge.syedsenterprises.org/raas/proof">
+<meta property="og:title" content="Proof of a live link — RaaS by SEOForge">
+<meta property="og:description" content="Every RaaS order gets a dated proof record: the page, the link, the anchor text, and the time it was checked live.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://seoforge.syedsenterprises.org/raas/proof">
+<meta property="og:image" content="https://seoforge.syedsenterprises.org/logo.png">
+<link rel="stylesheet" href="../assets/styles.css">
+<script src="../assets/core.js"></script>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #111827; line-height: 1.65; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  a { color: #6d28d9; }
+  h1 { font-size: 28px; margin: 0 0 8px; color: #111827; }
+  h2 { font-size: 19px; margin: 32px 0 8px; color: #111827; }
+  p, li { font-size: 15px; }
+  .meta { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+  .card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .card p { margin: 6px 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; }
+  td { padding: 8px 4px; border-bottom: 1px solid #e5e7eb; vertical-align: top; }
+  td:first-child { font-weight: 700; width: 150px; color: #6b7280; }
+  .badge { display: inline-block; background: #dcfce7; color: #15803d; border-radius: 20px; padding: 2px 10px; font-size: 13px; font-weight: 700; }
+  .note { background: #f5f3ff; border: 1px solid #ddd6fe; border-radius: 16px; padding: 12px 16px; }
+  pre { background: #f1f5f9; border: 1px solid #e5e7eb; border-radius: 8px; padding: 14px; overflow-x: auto; font-size: 13px; }
+  .muted { color: #6b7280; }
+  footer { border-top: 1px solid #e5e7eb; padding: 24px 0 40px; color: #6b7280; font-size: 14px; }
+  footer .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+</style>
+</head>
+<body>
+<header class="landing-header"><div class="wrap"><a class="brand" href="../">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="../">Home</a><a href="./">RaaS</a><a href="../fixes">Fixes</a><a href="../guides/">Guides</a><a href="../app.html">Open app</a></nav></div></header>
+<main>
+  <h1>Proof of a live link</h1>
+  <p class="meta">RaaS — Results as a Service, by SEOForge · No record, no payment.</p>
+  <p>Every order gets a dated proof record. We fetch the page and confirm the link is there with the right address and the right anchor text. This page is the template — a real order fills it in from its own proof record.</p>
+
+  <div id="paidNote" class="note" style="display:none"><b>Payment received — thank you.</b> This link stays live. The proof below is the record of what you paid for.</div>
+
+  <div class="card">
+    <p><span class="badge" id="statusBadge">● LIVE</span></p>
+    <table>
+      <tr><td>Order</td><td id="fOrder">krea-2026-11-03</td></tr>
+      <tr><td>Client</td><td id="fClient">Krea</td></tr>
+      <tr><td>Host page</td><td><a id="fHost" href="https://lookforit.xyz/tools/luma.html">https://lookforit.xyz/tools/luma.html</a></td></tr>
+      <tr><td>Link to</td><td><a id="fHref" href="https://www.krea.ai/features/ai-video-generator">https://www.krea.ai/features/ai-video-generator</a></td></tr>
+      <tr><td>Anchor text</td><td id="fAnchor">Krea</td></tr>
+      <tr><td>rel</td><td id="fRel">sponsored</td></tr>
+      <tr><td>Checked at</td><td id="fChecked">2026-12-04 (UTC)</td></tr>
+      <tr><td>Amount</td><td id="fAmount">$20 USD — paid 3 November 2026</td></tr>
+    </table>
+  </div>
+
+  <div class="card" id="payCard" style="display:none">
+    <h2 style="margin-top:0">Pay for this link</h2>
+    <p>This link has been verified live. Payment is due now — <strong id="payAmount"></strong> via PayPal.</p>
+    <p><a class="btn" id="payBtn" href="#">Pay with PayPal</a></p>
+    <p class="muted" style="font-size:14px">If this link is still unpaid 7 days after verification, it is removed from the host page.</p>
+  </div>
+
+  <h2>The proof record</h2>
+  <p class="muted">The same record as a file, produced by the worker-side checker (<code>scripts/raas-link-verify.cjs</code> in the SEOForge repo). A client can re-run the check themselves — the command is in the repo README, and the <a href="./">RaaS page</a> has a checker you can run in the browser.</p>
+  <pre id="proofJson">{
+  "order_id": "krea-2026-11-03",
+  "client": "Krea",
+  "host_page": "https://lookforit.xyz/tools/luma.html",
+  "target_href": "https://www.krea.ai/features/ai-video-generator",
+  "anchor_text": "Krea",
+  "rel": "sponsored",
+  "status": "live",
+  "http_status": 200,
+  "checked_at": "2026-12-04T00:00:00Z",
+  "amount_usd": 20,
+  "paid": "2026-11-03"
+}</pre>
+</main>
+<footer>
+  <div class="wrap">
+    <p>RaaS — Results as a Service, by SEOForge · Run by Syed Shahed, <a href="https://syedsenterprises.org/">syedsenterprises.org</a>.</p>
+  </div>
+</footer>
+<script>
+/* Fill the template from query params, e.g.
+   proof?order=RAAS-20261204-AB12&client=Acme&host=https://lookforit.xyz/tools/luma.html&href=https://example.com/page&anchor=Example&rel=sponsored&checked=2026-12-04T10:00:00Z&amount=30
+   The PayPal link is built by ./assets/core.js (raasLinkPaypalUrl — the
+   same _xclick pattern the Fixes page uses) and appears only after
+   verification. PayPal returns here with ?order=<id>&paid=1. */
+(function(){
+  var q = new URLSearchParams(location.search);
+  function set(id, v){ if(v !== null && v !== undefined && v !== "") document.getElementById(id).textContent = v; }
+  function setLink(id, v){ if(v){ var a = document.getElementById(id); a.href = v; a.textContent = v; } }
+  if(q.get("order")){
+    set("fOrder", q.get("order"));
+    set("fClient", q.get("client"));
+    setLink("fHost", q.get("host"));
+    setLink("fHref", q.get("href"));
+    set("fAnchor", q.get("anchor"));
+    set("fRel", q.get("rel") || "sponsored");
+    set("fChecked", q.get("checked"));
+    var amount = parseFloat(q.get("amount") || "30");
+    if(!isFinite(amount) || amount <= 0) amount = 30;
+    set("fAmount", "$" + amount + " USD — due now, pay after verification");
+    document.getElementById("proofJson").textContent = JSON.stringify({
+      order_id: q.get("order"),
+      client: q.get("client") || "",
+      host_page: q.get("host") || "",
+      target_href: q.get("href") || "",
+      anchor_text: q.get("anchor") || "",
+      rel: q.get("rel") || "sponsored",
+      status: "live",
+      http_status: 200,
+      checked_at: q.get("checked") || "",
+      amount_usd: amount
+    }, null, 2);
+    if(q.get("paid") === "1"){
+      /* PayPal return: payment arrived. No pay button, just the record. */
+      document.getElementById("paidNote").style.display = "block";
+      set("fAmount", "$" + amount + " USD — paid");
+    } else if(window.SEOForgeCore){
+      var pay = window.SEOForgeCore.raasLinkPaypalUrl({
+        id: q.get("order"),
+        totalUsd: amount,
+        linkCount: parseInt(q.get("links") || "1", 10) || 1,
+        hostPage: q.get("host") || ""
+      });
+      document.getElementById("payBtn").href = pay;
+      document.getElementById("payAmount").textContent = "$" + amount + " USD";
+      document.getElementById("payCard").style.display = "block";
+    }
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Order a link — RaaS by SEOForge</title>
+<meta name="description" content="Order a live backlink on Estate Path, LookForIt, or the Hub. Pay only after the link is verified live.">
+<link rel="canonical" href="https://seoforge.syedsenterprises.org/raas/order">
+<meta property="og:title" content="Order a link — RaaS by SEOForge">
+<meta property="og:description" content="Order a live backlink. Pay only after the link is verified live. $30 per link, 5+ links $25 each.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://seoforge.syedsenterprises.org/raas/order">
+<meta property="og:image" content="https://seoforge.syedsenterprises.org/logo.png">
+<link rel="stylesheet" href="../assets/styles.css">
+<script src="../assets/core.js"></script>
+<style>
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; background: #f8fafc; color: #111827; line-height: 1.65; }
+  main { max-width: 760px; margin: 0 auto; padding: 40px 20px 64px; }
+  a { color: #6d28d9; }
+  h1 { font-size: 28px; margin: 0 0 8px; color: #111827; }
+  h2 { font-size: 19px; margin: 32px 0 8px; color: #111827; }
+  p, li { font-size: 15px; }
+  .meta { color: #6b7280; font-size: 14px; margin-bottom: 24px; }
+  .card { background: #ffffff; border: 1px solid #e5e7eb; border-radius: 16px; padding: 16px 20px; margin: 16px 0; }
+  .card p { margin: 6px 0; }
+  .field { margin: 10px 0; }
+  .field label { display: block; font-weight: 600; font-size: 14px; margin-bottom: 4px; }
+  .field input, .field select, .field textarea { width: 100%; box-sizing: border-box; padding: 10px 12px; border: 1px solid #d1d5db; border-radius: 8px; font-size: 15px; font-family: inherit; background: #fff; }
+  .field textarea { min-height: 90px; }
+  .hint { font-size: 14px; color: #6b7280; margin: 4px 0 0; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
+  .err { background: #fee2e2; border: 1px solid #fecaca; border-radius: 8px; padding: 10px 12px; font-size: 14px; }
+  .muted { color: #6b7280; }
+  .price { font-size: 28px; font-weight: 800; }
+  #summary { display: none; }
+  #summary code { background: #f5f3ff; padding: 2px 6px; border-radius: 4px; }
+  footer { border-top: 1px solid #e5e7eb; padding: 24px 0 40px; color: #6b7280; font-size: 14px; }
+  footer .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+</style>
+</head>
+<body>
+<header class="landing-header"><div class="wrap"><a class="brand" href="../">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="../">Home</a><a href="./">RaaS</a><a href="../fixes">Fixes</a><a href="../guides/">Guides</a><a href="../app.html">Open app</a></nav></div></header>
+<main>
+  <h1>Order a link</h1>
+  <p class="meta">RaaS — Results as a Service, by SEOForge · No payment is taken here.</p>
+  <p>Fill this in, then send it. You will get an order ID. We publish within 3 days, verify the link live, and only then send you the PayPal link.</p>
+
+  <form id="orderForm" onsubmit="return false">
+    <div class="field"><label for="name">Your name</label><input id="name" type="text" required autocomplete="name"></div>
+    <div class="field"><label for="email">Your email</label><input id="email" type="email" required autocomplete="email"></div>
+    <div class="field"><label for="site">Site for the link</label>
+      <select id="site">
+        <option value="lookforit.xyz">LookForIt — AI tools</option>
+        <option value="estatepath.online">Estate Path — real estate</option>
+        <option value="syedsenterprises.org">Syed Enterprises (Hub) — startups &amp; SEO</option>
+        <option value="any">No preference — best fit</option>
+      </select>
+    </div>
+    <div class="field"><label for="count">Number of links</label><input id="count" type="number" min="1" max="10" value="1" required>
+    <p class="hint">$30 per link; 5 or more links $25 each. <span id="priceHint"></span></p></div>
+    <div class="field"><label for="url">Target URL (the page you want linked)</label><input id="url" type="url" required placeholder="https://example.com/your-page"></div>
+    <div class="field"><label for="anchor">Anchor text</label><input id="anchor" type="text" required placeholder="the words the link should show" maxlength="80"></div>
+    <div class="field"><label for="extra">More links (optional)</label><textarea id="extra" placeholder="For extra links, one per line: URL | anchor text"></textarea></div>
+    <div class="field"><label for="notes">Notes (optional)</label><textarea id="notes" placeholder="Article topic angle, anything we should know"></textarea></div>
+    <p class="row"><button class="btn" type="button" id="buildBtn">Generate my order</button></p>
+    <div id="formErr"></div>
+  </form>
+
+  <div id="summary" class="card">
+    <h2 style="margin-top:0">Your order</h2>
+    <p>Order ID: <code id="orderId"></code></p>
+    <p>Total due <strong>after verification</strong>: <span class="price" id="total"></span></p>
+    <p class="muted">Send the order by email — it opens in your mail app, addressed to us, with every detail filled in. You can also download the order as JSON and keep it.</p>
+    <p class="row">
+      <a class="btn" id="mailtoBtn" href="#">Send order by email</a>
+      <button class="btn secondary" type="button" id="downloadBtn">Download order JSON</button>
+    </p>
+    <p class="muted" style="font-size:14px">We reply within 24 hours confirming your order, then publish within 3 days and send your proof record with the payment link.</p>
+  </div>
+</main>
+<footer>
+  <div class="wrap">
+    <p>RaaS — Results as a Service, by SEOForge · Run by Syed Shahed, <a href="https://syedsenterprises.org/">syedsenterprises.org</a>.</p>
+  </div>
+</footer>
+<script>
+/* Order form: pricing and validation come from ./assets/core.js (the same
+   module the Fixes page and the tests use). The two local fallbacks below
+   only cover a failed core.js load — the page still prices honestly. */
+(function(){
+  var core = window.SEOForgeCore || null;
+  function unitPrice(n){ return core ? core.raasLinkUnitPrice(n) : (n >= 5 ? 25 : 30); }
+  function orderTotal(n){ return core ? core.raasLinkOrderTotal(n) : (n <= 0 ? 0 : n * unitPrice(n)); }
+  function newOrderId(){
+    var seed = Math.random().toString(36).slice(2, 6).toUpperCase();
+    return core ? core.raasLinkOrderId(new Date(), seed) : "RAAS-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + seed;
+  }
+  function updateHint(){
+    var n = parseInt(document.getElementById("count").value, 10) || 1;
+    document.getElementById("priceHint").textContent =
+      "Total after verification: $" + orderTotal(n) + " (" + n + " × $" + unitPrice(n) + ").";
+  }
+  document.getElementById("count").addEventListener("input", updateHint);
+  updateHint();
+
+  var order = null;
+  function buildOrder(){
+    var name = document.getElementById("name").value.trim();
+    var email = document.getElementById("email").value.trim();
+    var site = document.getElementById("site").value;
+    var n = parseInt(document.getElementById("count").value, 10) || 1;
+    var url = document.getElementById("url").value.trim();
+    var anchor = document.getElementById("anchor").value.trim();
+    var extra = document.getElementById("extra").value.trim();
+    var notes = document.getElementById("notes").value.trim();
+    var candidate = { name: name, email: email, site: site, links: n, targetUrl: url, anchor: anchor };
+    var errs = core ? core.raasLinkValidateOrder(candidate) : [];
+    if(!core && (!name || !email || !url || !anchor)){ errs = ["Please fill in your name, email, target URL and anchor text."]; }
+    var errBox = document.getElementById("formErr");
+    if(errs.length){
+      errBox.innerHTML = '<div class="err">' + errs.map(function(e){ return e; }).join("<br>") + '</div>';
+      return;
+    }
+    errBox.innerHTML = "";
+    var id = newOrderId();
+    var total = orderTotal(n);
+    order = {
+      order_id: id,
+      created_at: new Date().toISOString(),
+      customer: { name: name, email: email },
+      site: site,
+      links: n,
+      unit_price_usd: unitPrice(n),
+      total_usd: total,
+      pay: "after verification only",
+      target_url: url,
+      anchor_text: anchor,
+      extra_links: extra,
+      notes: notes
+    };
+    document.getElementById("orderId").textContent = id;
+    document.getElementById("total").textContent = "$" + total + " USD";
+    var body = "RaaS order " + id + "\n\n"
+      + "Name: " + name + "\n"
+      + "Email: " + email + "\n"
+      + "Site: " + site + "\n"
+      + "Links: " + n + " x $" + unitPrice(n) + " = $" + total + " USD (pay after verification)\n"
+      + "Target URL: " + url + "\n"
+      + "Anchor text: " + anchor + "\n"
+      + (extra ? "Extra links:\n" + extra + "\n" : "")
+      + (notes ? "Notes: " + notes + "\n" : "");
+    document.getElementById("mailtoBtn").href =
+      "mailto:syedsinterprises@gmail.com?subject=" + encodeURIComponent("RaaS order " + id)
+      + "&body=" + encodeURIComponent(body);
+    document.getElementById("summary").style.display = "block";
+    document.getElementById("summary").scrollIntoView({behavior:"smooth"});
+  }
+  function downloadOrder(){
+    if(!order) return;
+    var blob = new Blob([JSON.stringify(order, null, 2)], {type:"application/json"});
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = order.order_id + ".json";
+    a.click();
+  }
+  document.getElementById("buildBtn").addEventListener("click", buildOrder);
+  document.getElementById("downloadBtn").addEventListener("click", downloadOrder);
+})();
+</script>
+</body>
+</html>
