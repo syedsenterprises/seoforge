@@ -1,15 +1,18 @@
 # RaaS worker — order queue
 
-The order queue is the email inbox plus `orders.json` in `raas/`.
-An order arrives when a client sends the order form (mailto to
+The order queue is the email inbox plus a LOCAL order ledger kept outside
+this (public) repo — customer records are never committed here (security
+fix 2026-12-04; `raas/orders.json` was removed from the repo, `.gitignore`
+blocks it). An order arrives when a client sends the order form (mailto to
 syedsinterprises@gmail.com) or a downloaded order JSON. There is no
 backend in v1. The worker — human now, a GPU AI worker later — works
 the queue in this order:
 
 ## 1. Pick up an order
 
-- Read the order email or JSON. Append the order to `raas/orders.json`
-  under `queue` with `status: "queued"`.
+- Read the order email or JSON. Append the order to the LOCAL order ledger
+  (outside the repo — never commit customer records) under `queue` with
+  status: "queued".
 - Confirm by email within 24 hours: order ID, site, price, 3-day
   turnaround. No payment is requested at this stage.
 
@@ -38,7 +41,8 @@ node scripts/raas-link-verify.cjs <host_page> <target_url> <anchor_text> sponsor
   Never mark an order `verified` without a passing run, and never
   send a payment link for an unverified order.
 - Set `status: "verified"`, `verified_at` to the proof record's
-  `checked_at`, and keep the proof JSON in the repo.
+  `checked_at`, and keep the proof JSON in the LOCAL ledger only (never in
+  the repo).
 
 ## 4. Deliver proof and collect payment
 
@@ -66,8 +70,8 @@ https://seoforge.syedsenterprises.org/raas/proof?order=<order_id>&client=<name>&
 
 A future worker with file access to this repo and to the site repos
 does steps 2–5 above. It needs: write access to the site repos (to
-publish the article), this repo (to update `raas/orders.json` and store
-proof JSON), and the order email inbox. It must not invent orders,
+publish the article), this repo (for code only — order records and proof
+JSON stay in the local ledger, never committed), and the order email inbox. It must not invent orders,
 clients, prices, or proof records — every claim comes from an order
 email and a passing `raas-link-verify.cjs` run. If the GPU is
 unavailable, the queue is worked by hand; the platform does not

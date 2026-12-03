@@ -1,0 +1,5 @@
+# Customer order records must never be committed to this (public) repo —
+# orders live in the buyer's browser + the seller's inbox + local records
+# only. See security fix 2026-12-04.
+raas/orders.json
+raas/proof-*.json
