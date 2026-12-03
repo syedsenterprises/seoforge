@@ -149,7 +149,7 @@
   .soc-card .soc-host{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.5px}
   .soc-card .soc-title{font-weight:700;font-size:15px}
   .soc-card .soc-desc{font-size:13px;color:var(--muted)}
-  pre.raw{white-space:pre-wrap;word-break:break-word;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:300px;overflow:auto}
+  pre.raw{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12px;max-height:300px;overflow:auto}
 
 [hidden]{display:none!important}
 :focus-visible{outline:3px solid var(--accent);outline-offset:3px}
@@ -410,7 +410,7 @@ html[data-theme=dark] .footer-cols h4{color:var(--ink)}
      header that reads as a white strip. Keep the header one tint. */
   .landing-header nav{background:transparent;border-bottom:0;position:static;}
   /* Gradient headline accent (landing H1). */
-  .grad-text{background:linear-gradient(90deg,var(--accent),var(--violet-2),var(--violet-3));-webkit-background-clip:text;background-clip:text;color:transparent;}
+  .grad-text{background:linear-gradient(90deg,var(--accent),var(--accent-dark));-webkit-background-clip:text;background-clip:text;color:transparent;}
   /* Primary buttons: gradient over a solid accent, so the computed
      background-color stays the accent (readability guards + smoke tests). */
   button.btn:not(.secondary):not(.danger):not(.ghost),a.btn:not(.secondary):not(.danger):not(.ghost){background-color:var(--accent);background-image:var(--accent-grad);}
@@ -420,13 +420,13 @@ html[data-theme=dark] .footer-cols h4{color:var(--ink)}
   .trust-badges .badge{font-size:14px;font-weight:600;color:#374151;background:#f3f4f6;border:1px solid #e5e7eb;padding:7px 14px;border-radius:999px;}
   /* Popular badge (pricing) — emerald, as in the combined design. */
   .popular{background:var(--emerald-dark);color:#fff;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;vertical-align:middle;margin-left:8px;}
-  .price-card.pro{box-shadow:0 10px 30px rgba(109,40,217,.12);}
+  .price-card.pro{box-shadow:0 10px 30px color-mix(in srgb,var(--accent) 12%,transparent);}
   /* Dark dashboard surfaces: data panels and the landing showcase.
      Used as class="card dash-dark" so the card shape stays shared. */
   .card.dash-dark{background:var(--dash);color:#f9fafb;border-color:var(--dash-line);box-shadow:0 24px 60px rgba(17,24,39,.35);}
   .dash-dark h2,.dash-dark h3{color:#f9fafb;}
   .dash-dark .muted{color:var(--dash-muted);}
-  .dash-dark a{color:#c4b5fd;}
+  .dash-dark a{color:color-mix(in srgb,var(--accent) 60%,#ffffff);}
   .dash-dark table th{color:var(--dash-muted);border-bottom-color:var(--dash-line);}
   .dash-dark table td{border-bottom-color:var(--dash-line);}
   .dash-dark .pill{background:#1f2937;color:#d1d5db;border-color:#374151;}
@@ -436,7 +436,7 @@ html[data-theme=dark] .footer-cols h4{color:var(--ink)}
   .dash-dark .sample-tag{background:#1f2937;color:#d1d5db;border-color:#374151;}
   .dash-dark .showcase-tabs button{background:var(--dash-panel);color:#d1d5db;border-color:#374151;}
   .dash-dark .showcase-tabs button.active{background:var(--accent);border-color:var(--accent);color:var(--accent-on);}
-  .dash-dark .showcase-tabs button:focus-visible{outline:2px solid #c4b5fd;}
+  .dash-dark .showcase-tabs button:focus-visible{outline:2px solid color-mix(in srgb,var(--accent) 60%,#ffffff);}
   .dash-dark .stat{background:var(--dash-panel);border-color:var(--dash-line);}
   .dash-dark .stat b{color:#f9fafb;}
   .dash-dark .bar-row .bar{background:var(--dash-line);}
