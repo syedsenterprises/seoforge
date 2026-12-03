@@ -1,4 +1,4 @@
-import {body,serve} from "../_shared/http.js";
+import {body,serve,assertPublicResolvedHost,checkIpRateLimit} from "../_shared/http.js";
 /* Forge Assistant — the in-site AI agent. The browser sends the user's OWN API
    key + provider + messages; this function only forwards the request to the
    provider's OpenAI-compatible chat endpoint and returns the reply. No key is
@@ -54,6 +54,7 @@ function blockedTarget(u){
   return "";
 }
 serve(async req=>{
+  await checkIpRateLimit(req,"ai-agent",20);
   const input = await body(req);
   const apiKey = String(input.apiKey||"").trim();
   if(!apiKey) throw new Error("Add your AI key in Settings first — the assistant runs on your own key (CoArena, Gemini or any OpenAI-compatible provider).");
@@ -63,6 +64,8 @@ serve(async req=>{
   try{ u = new URL(baseUrl); }catch{ throw new Error("The provider URL in Settings is not a valid URL."); }
   const blocked = blockedTarget(u);
   if(blocked) throw new Error(blocked);
+  /* M5: resolve the provider hostname and validate the resolved IP(s). */
+  await assertPublicResolvedHost(u.hostname);
   const model = String(input.model||"").trim();
   if(!model) throw new Error("Choose a model in Settings first.");
   const msgs = Array.isArray(input.messages) ? input.messages : [];
@@ -96,6 +99,7 @@ serve(async req=>{
     if(next.protocol !== "http:" && next.protocol !== "https:") throw new Error("The AI provider redirected to a non-http(s) URL. Check the provider URL in Settings.");
     const b = blockedTarget(next);
     if(b) throw new Error(b);
+    await assertPublicResolvedHost(next.hostname);
     const from = new URL(current);
     if(next.hostname !== from.hostname || next.port !== from.port) throw new Error("The AI provider redirected to a different host (" + next.hostname + ") — the request was not followed, so your API key was not sent there. Check the provider URL in Settings.");
     current = next.href;

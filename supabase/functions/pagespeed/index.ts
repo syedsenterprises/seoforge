@@ -1,4 +1,4 @@
-import {body,serve} from "../_shared/http.js";
+import {body,serve,checkIpRateLimit} from "../_shared/http.js";
 /* Server-side PageSpeed Insights (v2.10.0). A customer with no key used to hit
    Google's shared no-key quota (429) and get an error instead of a report.
    This function calls the API with a key kept in Supabase (secret
@@ -7,11 +7,16 @@ import {body,serve} from "../_shared/http.js";
    an override (the browser calls Google directly instead).
    Gated by the same origin allowlist as the other functions (shared
    serve()). No sign-in required (the audit tools work logged out too).
-   Abuse bound: the free-plan audit limits (5 audits/mo) — no extra rate
-   limiting here. If the secret is not set, the function throws a
+   Rate-limited per IP (10/min, L1 fix 2026-12-04) — the shared key's
+   quota is the abuse bound, and the free-plan audit limits only cap saved
+   rows, not calls to this function. If the secret is not set, the function throws a
    "not configured" error and the browser falls back to its direct no-key
    call with the honest quota message — a score is never faked. */
 serve(async req=>{
+  /* L1: per-IP rate limit (10/min) — the shared PageSpeed key quota is the
+     abuse bound here, and the old comment's "audit limits" only cap saved
+     rows, not calls to this function. */
+  await checkIpRateLimit(req,"pagespeed",10);
   const input = await body(req);
   const raw = String(input.url||"");
   const strategy = input.strategy === "desktop" ? "desktop" : "mobile";

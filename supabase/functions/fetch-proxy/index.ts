@@ -1,4 +1,4 @@
-import {body,serve} from "../_shared/http.js";
+import {body,serve,assertPublicResolvedHost,checkIpRateLimit} from "../_shared/http.js";
 /* Server-side fetch proxy for the audit tools. The browser cannot fetch other
    sites directly (CORS), and the free public proxies are unreliable, so the
    app calls this function first and falls back to the public proxies.
@@ -55,6 +55,7 @@ function blockedTarget(u){
   return "";
 }
 serve(async req=>{
+  await checkIpRateLimit(req,"fetch-proxy",30);
   const input = await body(req);
   const raw = String(input.url||"");
   if(!raw || raw.length>2048) throw new Error("Enter a valid URL");
@@ -62,6 +63,9 @@ serve(async req=>{
   try{ u = new URL(raw); }catch{ throw new Error("Enter a valid URL"); }
   const blocked = blockedTarget(u);
   if(blocked) throw new Error(blocked);
+  /* M5: resolve the hostname and validate the resolved IP(s) — a
+     public-looking name that resolves to a private IP is blocked here. */
+  await assertPublicResolvedHost(u.hostname);
   const t0 = performance.now();
   /* Redirects are followed manually (at most 10 hops), re-validating every
      hop: following them blindly let a public URL 302 to a private address
@@ -86,6 +90,7 @@ serve(async req=>{
     if(next.protocol !== "http:" && next.protocol !== "https:") throw new Error("Redirect to a non-http(s) URL is not allowed");
     const b = blockedTarget(next);
     if(b) throw new Error(b);
+    await assertPublicResolvedHost(next.hostname);
     current = next;
   }
   const ttfbMs = Math.round(performance.now() - t0);

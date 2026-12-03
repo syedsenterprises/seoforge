@@ -33,6 +33,17 @@ serve(async req=>{
     await db("google_tokens","POST",{user_id:user.id,provider:"google",access_token:token.access_token,refresh_token:token.refresh_token,expires_at:new Date(Date.now()+token.expires_in*1000).toISOString()});
     return {connected:true};
   }
+  /* M4 (2026-12-04): the GSC/GA4 data actions are Pro features. The UI hid
+     them from Free users, but the function never checked the plan — a Free
+     user calling it directly with their own JWT got Pro data. The plan is
+     read server-side from profiles (never from the client) and Free is
+     rejected before any Google token is touched. status/disconnect/
+     exchange above stay available to every plan. */
+  if(["sites","gsc","ga4","ga4properties"].includes(action)){
+    const prof=await db("profiles?select=plan&id=eq."+user.id);
+    const plan=prof[0]?.plan||"free";
+    if(!["pro","agency","business"].includes(plan)) throw new Error("Search Console and Analytics data are Pro features — upgrade to Pro to use them.");
+  }
   const token=await accessToken(user.id);
   const google=(url,payload=undefined)=>request(url,{headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},...(payload?{method:"POST",body:JSON.stringify(payload)}:{})});
   if(action==="sites"){

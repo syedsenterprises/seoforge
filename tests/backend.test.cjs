@@ -343,3 +343,155 @@ test("N11: the weekly summary email says Bing observations, not DuckDuckGo",()=>
   assert.match(src,/Bing observations/);
   assert.doesNotMatch(src,/DuckDuckGo observations/);
 });
+
+/* ---------- Security fixes 2026-12-04 ---------- */
+function secCtx(files, fetchMock, extra){
+  let handler;
+  const ctx=vm.createContext({Deno:{env:{get:n=>({APP_ORIGINS:"https://example.com",SUPABASE_URL:"https://db.example",SUPABASE_SERVICE_ROLE_KEY:"test-service-key",PAYPAL_MODE:"sandbox",PAYPAL_CLIENT_ID:"id",PAYPAL_CLIENT_SECRET:"sec",PAYPAL_WEBHOOK_ID:"wh"})[n]},serve:fn=>{handler=fn;}},Response,JSON,AbortSignal,fetch:fetchMock,URL,Date,TextEncoder,crypto,btoa,...(extra||{})});
+  for(const f of files) vm.runInContext(source(f),ctx);
+  return {ctx, handler:()=>handler};
+}
+test("M4: google-oauth rejects Pro data actions for Free plans, allows status",async()=>{
+  const fetchMock=async(url,options)=>{
+    const u=String(url);
+    if(u.includes("/auth/v1/user")) return {ok:true,json:async()=>({id:"user-1",email:"free@example.com"})};
+    if(u.includes("/rest/v1/rpc/claim_api_request")) return {ok:true,json:async()=>true};
+    if(u.includes("/rest/v1/profiles")) return {ok:true,json:async()=>[{plan:"free"}]};
+    if(u.includes("/rest/v1/google_tokens")) return {ok:true,json:async()=>[]};
+    throw Error("unexpected fetch "+u);
+  };
+  const {handler}=secCtx(["supabase/functions/_shared/http.js","supabase/functions/google-oauth/index.ts"],fetchMock);
+  const h=handler();
+  const req=(action)=>new Request("https://db.example/functions/google-oauth",{method:"POST",headers:{origin:"https://example.com",authorization:"Bearer <redacted>"},body:JSON.stringify({action})});
+  const gsc=await h(req("gsc"));
+  assert.equal(gsc.status,400);
+  assert.match((await gsc.json()).error,/Pro features/);
+  const ga4=await h(req("ga4"));
+  assert.equal(ga4.status,400);
+  /* status stays available to Free users (no plan check on it). */
+  const st=await h(req("status"));
+  assert.equal(st.status,200);
+  assert.deepEqual(await st.json(),{connected:false});
+});
+test("M4: google-oauth allows Pro data actions for a Pro plan",async()=>{
+  const seen=[];
+  const fetchMock=async(url,options)=>{
+    const u=String(url);
+    seen.push(u);
+    if(u.includes("/auth/v1/user")) return {ok:true,json:async()=>({id:"user-1",email:"pro@example.com"})};
+    if(u.includes("/rest/v1/rpc/claim_api_request")) return {ok:true,json:async()=>true};
+    if(u.includes("/rest/v1/profiles")) return {ok:true,json:async()=>[{plan:"pro"}]};
+    if(u.includes("/rest/v1/google_tokens")) return {ok:true,json:async()=>[{access_token:"tok",expires_at:new Date(Date.now()+3600000).toISOString(),refresh_token:"r"}]};
+    if(u.includes("webmasters/v3/sites")) return {ok:true,json:async()=>({siteEntry:[{siteUrl:"https://example.com/"}]})};
+    throw Error("unexpected fetch "+u);
+  };
+  const {handler}=secCtx(["supabase/functions/_shared/http.js","supabase/functions/google-oauth/index.ts"],fetchMock);
+  const h=handler();
+  const res=await h(new Request("https://db.example/functions/google-oauth",{method:"POST",headers:{origin:"https://example.com",authorization:"Bearer <redacted>"},body:JSON.stringify({action:"sites"})}));
+  assert.equal(res.status,200);
+  assert.equal((await res.json()).sites[0].siteUrl,"https://example.com/");
+});
+test("M5/L1: DNS guard blocks private resolved IPs and literals, passes public names",async()=>{
+  const {ctx}=secCtx(["supabase/functions/_shared/http.js"],async()=>{throw Error("no fetch expected");});
+  assert.equal(ctx.ipIsPrivate("127.0.0.1"),true);
+  assert.equal(ctx.ipIsPrivate("169.254.169.254"),true);
+  assert.equal(ctx.ipIsPrivate("10.0.0.5"),true);
+  assert.equal(ctx.ipIsPrivate("100.64.0.1"),true);
+  assert.equal(ctx.ipIsPrivate("8.8.8.8"),false);
+  assert.equal(ctx.ipIsPrivate("fc2.com"),false); /* N2 regression: a hostname is not an IP */
+  assert.equal(ctx.ipIsPrivate("fda.gov"),false);
+  assert.equal(ctx.ipIsPrivate("[fc00::1]"),true);
+  assert.equal(ctx.ipIsPrivate("::1"),true);
+  assert.equal(ctx.ipIsPrivate("::ffff:127.0.0.1"),true);
+  assert.equal(ctx.ipIsPrivate("::ffff:8.8.8.8"),false);
+  await assert.rejects(()=>ctx.assertPublicResolvedHost("169.254.169.254"),/Private addresses/);
+  await assert.rejects(()=>ctx.assertPublicResolvedHost("[fc00::1]"),/Private addresses/);
+  /* No Deno.resolveDns in this harness: public names fall back to the
+     string checks (dnsChecked:false) instead of throwing. deepEqual across
+     vm realms fails on prototypes — compare key by key. */
+  assert.equal((await ctx.assertPublicResolvedHost("example.com")).dnsChecked,false);
+  assert.equal((await ctx.assertPublicResolvedHost("8.8.8.8")).dnsChecked,true);
+});
+test("L1: per-IP rate limit throws only on an explicit over-limit answer",async()=>{
+  const mk=(allowed)=>async(url)=>{
+    if(String(url).includes("/rest/v1/rpc/claim_ip_request")) return {ok:true,json:async()=>allowed};
+    throw Error("unexpected fetch "+url);
+  };
+  const okCtx=secCtx(["supabase/functions/_shared/http.js"],mk(true));
+  await okCtx.ctx.checkIpRateLimit(new Request("https://db.example/x",{headers:{"x-forwarded-for":"203.0.113.7"}}),"fetch-proxy",30);
+  const badCtx=secCtx(["supabase/functions/_shared/http.js"],mk(false));
+  await assert.rejects(()=>badCtx.ctx.checkIpRateLimit(new Request("https://db.example/x",{headers:{"x-forwarded-for":"203.0.113.7"}}),"fetch-proxy",30),/Too many requests/);
+  /* No IP header at all: best-effort, never throws. */
+  await okCtx.ctx.checkIpRateLimit(new Request("https://db.example/x"),"fetch-proxy",30);
+});
+test("M1: PayPal webhook records a verified RaaS sale, still rejects unsigned events",async()=>{
+  const inserted=[];
+  const fetchMock=async(url,options)=>{
+    const u=String(url);
+    if(u.includes("/v1/oauth2/token")) return {ok:true,json:async()=>({access_token:"tok"})};
+    if(u.includes("/notifications/verify-webhook-signature")) return {ok:true,json:async()=>({verification_status:"SUCCESS"})};
+    if(u.includes("/rest/v1/raas_payments")){ inserted.push(JSON.parse(options.body)); return {ok:true,json:async()=>[]}; }
+    throw Error("unexpected fetch "+u);
+  };
+  const {handler}=secCtx(["supabase/functions/_shared/http.js","supabase/functions/_shared/paypal.js","supabase/functions/paypal-webhook/index.ts"],fetchMock);
+  const h=handler();
+  const headers={"paypal-auth-algo":"SHA256withRSA","paypal-cert-url":"https://example.com/cert","paypal-transmission-id":"t1","paypal-transmission-sig":"s","paypal-transmission-time":"2026-12-04T00:00:00Z"};
+  const event={id:"WH-1",event_type:"PAYMENT.SALE.COMPLETED",resource:{id:"PAY-1",state:"completed",invoice_number:"SF-20261204-ABCDEFGH",amount:{total:"15.00",currency:"USD"}}};
+  const res=await h(new Request("https://db.example/webhook",{method:"POST",headers:{origin:"https://example.com",...headers},body:JSON.stringify(event)}));
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(),{received:true});
+  assert.equal(inserted.length,1);
+  assert.equal(inserted[0].order_id,"SF-20261204-ABCDEFGH");
+  assert.equal(inserted[0].amount_usd,15);
+  /* A non-completed sale is ignored, not recorded. */
+  const pending={...event,resource:{...event.resource,state:"pending"}};
+  const res2=await h(new Request("https://db.example/webhook",{method:"POST",headers:{origin:"https://example.com",...headers},body:JSON.stringify(pending)}));
+  assert.deepEqual(await res2.json(),{ignored:true});
+  assert.equal(inserted.length,1);
+});
+test("M1: IPN listener verifies with PayPal and records the payment; forgeries fail",async()=>{
+  const inserted=[];
+  let handler;
+  const ctx=vm.createContext({Deno:{env:{get:n=>({APP_ORIGINS:"https://example.com",SUPABASE_URL:"https://db.example",SUPABASE_SERVICE_ROLE_KEY:"test-service-key",PAYPAL_MODE:"sandbox"})[n]},serve:fn=>{handler=fn;}},Response,JSON,AbortSignal,URL,URLSearchParams,Date,TextEncoder,
+    fetch:async(url,options)=>{
+      const u=String(url);
+      if(u.includes("ipnpb")) return {text:async()=>"VERIFIED"};
+      if(u.includes("/rest/v1/raas_payments")){ inserted.push(JSON.parse(options.body)); return {ok:true,json:async()=>[]}; }
+      throw Error("unexpected fetch "+u);
+    }});
+  vm.runInContext(source("supabase/functions/_shared/http.js"),ctx);
+  vm.runInContext(source("supabase/functions/raas-paypal-ipn/index.ts"),ctx);
+  const body="payment_status=Completed&txn_type=web_accept&mc_gross=15.00&mc_currency=USD&receiver_email=syedsinterprises%40gmail.com&invoice=SF-20261204-ABCDEFGH&txn_id=TXN-1&payer_email=buyer%40example.com";
+  const res=await handler(new Request("https://db.example/functions/raas-paypal-ipn",{method:"POST",body}));
+  assert.equal(res.status,200);
+  assert.deepEqual(await res.json(),{received:true,order_id:"SF-20261204-ABCDEFGH",amount_usd:15});
+  assert.equal(inserted.length,1);
+  assert.equal(inserted[0].txn_id,"TXN-1");
+  /* Wrong receiver: PayPal-verified, but not our payment — not recorded. */
+  const bad=body.replace("syedsinterprises%40gmail.com","attacker%40example.com");
+  const res2=await handler(new Request("https://db.example/functions/raas-paypal-ipn",{method:"POST",body:bad}));
+  assert.equal((await res2.json()).received,false);
+  assert.equal(inserted.length,1);
+});
+test("M1: payment-status answers only from the verified-payments table",async()=>{
+  const fetchMock=async(url)=>{
+    const u=String(url);
+    if(u.includes("/rest/v1/rpc/claim_ip_request")) return {ok:true,json:async()=>true};
+    if(u.includes("/rest/v1/raas_payments")){
+      if(u.includes("SF-20261204-ABCDEFGH")) return {ok:true,json:async()=>[{order_id:"SF-20261204-ABCDEFGH",amount_usd:15,currency:"USD",verified_at:"2026-12-04T04:00:00Z"}]};
+      return {ok:true,json:async()=>[]};
+    }
+    throw Error("unexpected fetch "+u);
+  };
+  const {handler}=secCtx(["supabase/functions/_shared/http.js","supabase/functions/raas-payment-status/index.ts"],fetchMock);
+  const h=handler();
+  const req=(id)=>new Request("https://db.example/functions/raas-payment-status",{method:"POST",headers:{origin:"https://example.com"},body:JSON.stringify({order_id:id})});
+  const yes=await h(req("SF-20261204-ABCDEFGH"));
+  assert.equal(yes.status,200);
+  assert.deepEqual(await yes.json(),{verified:true,order_id:"SF-20261204-ABCDEFGH",amount_usd:15,currency:"USD",paid_at:"2026-12-04T04:00:00Z"});
+  const no=await h(req("SF-20261204-ABCDEFGH".replace("ABCDEFGH","ZZZZZZZZ")));
+  assert.deepEqual(await no.json(),{verified:false});
+  /* ?paid=1 has no meaning here: the endpoint takes only an order id. */
+  const bad=await h(new Request("https://db.example/functions/raas-payment-status",{method:"POST",headers:{origin:"https://example.com"},body:JSON.stringify({order_id:"SF-20261204-ABCDEFGH",paid:"1"})}));
+  assert.equal((await bad.json()).verified,true); /* the record, not the flag, decides */
+});
