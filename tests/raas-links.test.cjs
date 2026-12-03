@@ -128,14 +128,12 @@ test("RaaS links: the section pages exist, carry the offer and the Krea proof, a
   assert.ok(proof.includes("normaliseSite"), "link targets must pass the http(s) allowlist");
   assert.ok(proof.includes("SAMPLE"), "the no-order template must be labelled a sample");
 
-  /* NOTE (security fix 2026-12-04): raas/orders.json is removed from the
-     repo in the deletion commit that follows this one; this block is then
-     replaced by an assertion that the file is absent + gitignored. */
-  const queue=JSON.parse(fs.readFileSync("raas/orders.json", "utf8"));
-  assert.equal(queue.version, 1);
-  assert.equal(queue.delivered.length, 1);
-  assert.equal(queue.delivered[0].order_id, "krea-2026-11-03");
-  assert.equal(queue.delivered[0].status, "paid");
+  /* Security fix 2026-12-04: customer order records must NOT live in the
+     (public) repo. The historical raas/orders.json was removed; the data
+     stays local only (backup kept outside the repo). */
+  assert.ok(!fs.existsSync("raas/orders.json"), "raas/orders.json must not be committed to the repo");
+  const gitignore = fs.readFileSync(".gitignore", "utf8");
+  assert.ok(gitignore.includes("raas/orders.json"), ".gitignore must keep order records out of the repo");
 });
 
 test("RaaS links: the landing links to the section once, in the nav and in one tools row",()=>{
