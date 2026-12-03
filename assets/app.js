@@ -4262,6 +4262,10 @@ function applyPreferences(p){
      themes from; --teal is set to the same value as a backwards-compatible
      alias (see SEOForgeCore.applyAccent). */
   SEOForgeCore.applyAccent(document.documentElement, p.accent);
+  /* The tab icon follows the accent too: this is the single funnel for
+     load, picker Save, system-theme change and cross-tab sync, so the
+     favicon updates live with every pick. */
+  SEOForgeCore.applyFavicon(document, p.accent);
   renderSiteSwitcher();
   /* applySelectedSite() is the single writer of tool URL inputs: it fills
      them from selectedSite(), which already falls back to the validated

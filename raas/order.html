@@ -101,6 +101,8 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
    only cover a failed core.js load — the page still prices honestly. */
 (function(){
   var core = window.SEOForgeCore || null;
+  /* Tab icon follows the saved accent (resolved pre-paint by the bootstrap). */
+  if(core) core.applyFavicon(document);
   function unitPrice(n){ return core ? core.raasLinkUnitPrice(n) : (n >= 5 ? 25 : 30); }
   function orderTotal(n){ return core ? core.raasLinkOrderTotal(n) : (n <= 0 ? 0 : n * unitPrice(n)); }
   function newOrderId(){

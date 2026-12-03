@@ -99,6 +99,48 @@
     } catch (e) { /* a root without a style object: nothing to paint */ }
     return a;
   }
+  /* Dynamic favicon: the tab icon is the same magnifier+S mark as
+     favicon.svg, drawn in the current accent so it follows the colour
+     picker. faviconSvgDataUrl builds a data: URL (the # in the hex must
+     be percent-encoded, which encodeURIComponent does); applyFavicon
+     rewrites the href of the page's SVG icon link(s) and leaves the
+     .ico alternate and the apple-touch-icon alone. The static favicon.svg
+     stays as the fallback for browsers that ignore the update and for
+     direct loads. With no accent given, applyFavicon reuses the one the
+     pre-paint bootstrap already resolved onto the page, so call sites
+     never duplicate the preferences lookup. */
+  function faviconSvg(accent){
+    const a = resolveAccent(accent);
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
+      + '<circle cx="28" cy="28" r="14" fill="none" stroke="' + a + '" stroke-width="6"/>'
+      + '<line x1="38" y1="38" x2="50" y2="50" stroke="' + a + '" stroke-width="6" stroke-linecap="round"/>'
+      + '<text x="28" y="36" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="' + a + '" text-anchor="middle">S</text>'
+      + '</svg>';
+  }
+  function faviconSvgDataUrl(accent){
+    return "data:image/svg+xml," + encodeURIComponent(faviconSvg(accent));
+  }
+  function applyFavicon(doc, accent){
+    const d = doc || (typeof document !== "undefined" ? document : null);
+    if(!d) return "";
+    let a = resolveAccent(accent);
+    if(accent == null){
+      try{
+        const view = d.defaultView;
+        const cs = view && typeof view.getComputedStyle === "function" ? view.getComputedStyle(d.documentElement) : null;
+        const v = cs && typeof cs.getPropertyValue === "function" ? cs.getPropertyValue("--accent") : "";
+        if(v) a = resolveAccent(String(v).trim());
+      }catch(e){}
+    }
+    const url = faviconSvgDataUrl(a);
+    let links = [];
+    try{ links = d.querySelectorAll ? Array.prototype.slice.call(d.querySelectorAll('link[rel="icon"][type="image/svg+xml"]')) : []; }catch(e){ links = []; }
+    if(!links.length){
+      try{ links = d.querySelectorAll ? Array.prototype.slice.call(d.querySelectorAll('link[rel="icon"]')) : []; }catch(e){ links = []; }
+    }
+    links.forEach(function(l){ try{ l.href = url; }catch(e){} });
+    return links.length ? a : "";
+  }
   function validatePreferences(value) {
     const v = value && typeof value === "object" ? value : {};
     return {
@@ -535,7 +577,7 @@
     if (anchor.length < 1 || anchor.length > 80) errors.push("Enter anchor text (up to 80 characters).");
     return errors;
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL, raasLinkUnitPrice, raasLinkOrderTotal, raasLinkOrderId, raasLinkPaypalUrl, raasLinkValidateOrder, RAAS_LINK_PRICE_USD, RAAS_LINK_BULK_PRICE_USD, RAAS_LINK_BULK_MIN, RAAS_LINK_SITES };
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, faviconSvg, faviconSvgDataUrl, applyFavicon, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL, raasLinkUnitPrice, raasLinkOrderTotal, raasLinkOrderId, raasLinkPaypalUrl, raasLinkValidateOrder, RAAS_LINK_PRICE_USD, RAAS_LINK_BULK_PRICE_USD, RAAS_LINK_BULK_MIN, RAAS_LINK_SITES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);

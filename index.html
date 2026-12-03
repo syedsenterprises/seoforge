@@ -527,6 +527,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       try{ p = JSON.parse(localStorage.getItem(uid ? ("syedSuite.user."+uid+".preferences") : "syedSuite.preferences")||"null"); }catch(e){}
       if(!p){ try{ p = JSON.parse(localStorage.getItem("syedSuite.preferences")||"null"); }catch(e){} }
       if(window.SEOForgeCore) SEOForgeCore.applyAccent(document.documentElement, p ? p.accent : null);
+      if(window.SEOForgeCore) SEOForgeCore.applyFavicon(document, p ? p.accent : null); /* tab icon follows the accent */
     }catch(e){}
   }
   applyLandingAccent();

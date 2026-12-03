@@ -104,6 +104,8 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
    same _xclick pattern the Fixes page uses) and appears only after
    verification. PayPal returns here with ?order=<id>&paid=1. */
 (function(){
+  /* Tab icon follows the saved accent (resolved pre-paint by the bootstrap). */
+  if(window.SEOForgeCore) SEOForgeCore.applyFavicon(document);
   var q = new URLSearchParams(location.search);
   function set(id, v){ if(v !== null && v !== undefined && v !== "") document.getElementById(id).textContent = v; }
   function setLink(id, v){ if(v){ var a = document.getElementById(id); a.href = v; a.textContent = v; } }

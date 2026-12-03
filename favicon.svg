@@ -1,6 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <title>SEOForge</title>
-  <rect x="1.5" y="1.5" width="61" height="61" rx="13" fill="#0f172a" stroke="#2dd4bf" stroke-width="2"/>
-  <text x="32" y="38" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="27" font-weight="900" letter-spacing="1" fill="#2dd4bf">SF</text>
-  <rect x="20" y="49" width="24" height="3.5" rx="1.75" fill="#f59e0b"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <circle cx="28" cy="28" r="14" fill="none" stroke="#6d28d9" stroke-width="6"/>
+  <line x1="38" y1="38" x2="50" y2="50" stroke="#6d28d9" stroke-width="6" stroke-linecap="round"/>
+  <text x="28" y="36" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="800" fill="#6d28d9" text-anchor="middle">S</text>
 </svg>

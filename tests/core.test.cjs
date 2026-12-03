@@ -85,6 +85,47 @@ test("Accent: applyAccent writes both properties on the root and returns the res
   assert.equal(core.applyAccent(null,"#7c3aed"),"#7c3aed"); /* no root: no throw */
   assert.equal(core.applyAccent({},"#7c3aed"),"#7c3aed"); /* no style object: no throw */
 });
+test("Favicon: faviconSvgDataUrl builds a data URL in the resolved accent",()=>{
+  const url = core.faviconSvgDataUrl("#0d9488");
+  assert.ok(url.startsWith("data:image/svg+xml,"));
+  const svg = decodeURIComponent(url.slice("data:image/svg+xml,".length));
+  assert.match(svg, /stroke="#0d9488"/);
+  assert.match(svg, />S</);
+  assert.ok(url.includes("%230d9488")); /* encoded: no raw # in a data URL */
+  /* Bad input falls back to the default violet, never injects. */
+  assert.ok(core.faviconSvgDataUrl("red;display:none").includes("%236d28d9"));
+  assert.ok(core.faviconSvgDataUrl(null).includes("%236d28d9"));
+  /* The static favicon.svg is the same mark in the default accent, so a
+     browser that ignores the dynamic update still shows the right icon. */
+  const fs = require("fs"); const path = require("path");
+  const file = fs.readFileSync(path.join(__dirname, "..", "favicon.svg"), "utf8");
+  const norm = (s) => s.replace(/\s+/g, "");
+  assert.equal(norm(file), norm(core.faviconSvg("#6d28d9")));
+});
+test("Favicon: applyFavicon rewrites the SVG icon link and leaves the .ico alone",()=>{
+  const svgLink = { href: "./favicon.svg" };
+  const icoLink = { href: "./favicon.ico" };
+  const doc = {
+    documentElement: {},
+    querySelectorAll: (sel) => sel.includes('type="image/svg+xml"') ? [svgLink] : (sel === 'link[rel="icon"]' ? [svgLink, icoLink] : [])
+  };
+  assert.equal(core.applyFavicon(doc, "#0d9488"), "#0d9488");
+  assert.ok(svgLink.href.startsWith("data:image/svg+xml,"));
+  assert.ok(svgLink.href.includes("%230d9488"));
+  assert.equal(icoLink.href, "./favicon.ico");
+  /* No doc, no links: no throw, empty result. */
+  assert.equal(core.applyFavicon(null), "");
+  assert.equal(core.applyFavicon({ querySelectorAll: () => [] }, "#0d9488"), "");
+  /* No accent given: reuse the one already resolved onto the page. */
+  const svgLink2 = { href: "./favicon.svg" };
+  const doc2 = {
+    documentElement: {},
+    defaultView: { getComputedStyle: () => ({ getPropertyValue: (k) => k === "--accent" ? "#7c3aed" : "" }) },
+    querySelectorAll: () => [svgLink2]
+  };
+  assert.equal(core.applyFavicon(doc2), "#7c3aed");
+  assert.ok(svgLink2.href.includes("%237c3aed"));
+});
 test("Theme: the default is light, an explicit pick is kept",()=>{
   /* No stored theme (and no stored prefs at all) means light — the site must
      never follow a dark OS into a dark first paint. An explicit dark or

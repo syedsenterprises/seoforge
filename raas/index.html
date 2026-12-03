@@ -174,6 +174,8 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
    right address and anchor text, and its real rel attribute. If the page
    cannot be fetched, it says so instead of guessing. */
 (function(){
+  /* Tab icon follows the saved accent (resolved pre-paint by the bootstrap). */
+  if(window.SEOForgeCore) SEOForgeCore.applyFavicon(document);
   var SUPABASE_URL = "https://mzbesucdnjecinkdawzy.supabase.co";
   var KEY = "sb_publishable_r61BK1KPrPVwF6O2AncpnA_vlg_xx6N"; /* public publishable key — same as the landing and the app */
   var btn = document.getElementById("checkBtn");
