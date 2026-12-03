@@ -102,29 +102,56 @@ test("RaaS: every failing audit check shows Fail, never Check (Gap 3, 3 Dec 2026
     "the audit table pill must be Pass for passing checks and Fail for everything else");
 });
 
-test("RaaS: order ids are SF-YYYYMMDD-NNNN and deterministic",()=>{
-  assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), 42), "SF-20261202-0042");
-  assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), 7), "SF-20261202-0007");
+test("RaaS: order ids are SF-YYYYMMDD-XXXXXXXX (8-char CSPRNG suffix) and deterministic",()=>{
+  assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), "ABCDEFGH"), "SF-20261202-ABCDEFGH");
+  assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), "zz99abcd"), "SF-20261202-ZZ99ABCD");
+  assert.match(core.raasOrderId(new Date("2026-12-02T10:00:00Z")), /^SF-20261202-[A-Z0-9]{8}$/);
+  assert.match(core.raasRandomSuffix(), /^[A-Z0-9]{8}$/);
 });
 
-test("RaaS: PayPal link is _xclick to the right business email in USD",()=>{
-  const order={id:"SF-20261202-0042", totalUsd:30, site:"https://example.com", issues:[{id:"title"},{id:"meta-description"},{id:"h1"}]};
+test("RaaS: PayPal link is _xclick to the right business email in USD, with IPN notify_url",()=>{
+  const order={id:"SF-20261202-ABCDEFGH", totalUsd:30, site:"https://example.com", issues:[{id:"title"},{id:"meta-description"},{id:"h1"}]};
   const url=core.raasPaypalUrl(order);
   assert.ok(url.startsWith("https://www.paypal.com/cgi-bin/webscr?cmd=_xclick"), url);
   assert.ok(url.includes("business=syedsinterprises%40gmail.com"), url);
   assert.ok(url.includes("amount=30.00"), url);
   assert.ok(url.includes("currency_code=USD"), url);
-  assert.ok(url.includes("custom=SF-20261202-0042"), url);
+  assert.ok(url.includes("custom=SF-20261202-ABCDEFGH"), url);
   /* Gap 1 (3 Dec 2026): the order id must ALSO travel in PayPal's invoice
      field, which PayPal displays on the checkout page — `custom` alone is
      invisible to the payer before login, so the payer only ever saw
      PayPal's own token. `custom` stays as is (PayPal returns it on IPN). */
-  assert.ok(url.includes("invoice=SF-20261202-0042"), url);
-  assert.ok(url.includes("item_name=" + encodeURIComponent("SEOForge fix order SF-20261202-0042 - 3 issues for example.com")), url);
-  assert.ok(url.includes("return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/fixes.html?order=SF-20261202-0042&paid=1")), url);
+  assert.ok(url.includes("invoice=SF-20261202-ABCDEFGH"), url);
+  assert.ok(url.includes("item_name=" + encodeURIComponent("SEOForge fix order SF-20261202-ABCDEFGH - 3 issues for example.com")), url);
+  assert.ok(url.includes("return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/fixes.html?order=SF-20261202-ABCDEFGH&paid=1")), url);
+  /* Security fix 2026-12-04 (M1): PayPal must send an IPN for this payment,
+     so the server can verify it instead of trusting ?paid=1. */
+  assert.ok(url.includes("notify_url=" + encodeURIComponent(core.RAAS_IPN_URL)), url);
   assert.equal(core.RAAS_PAYPAL_EMAIL, "syedsinterprises@gmail.com");
   assert.throws(()=>core.raasPaypalUrl({totalUsd:25}), /order id/);
-  assert.throws(()=>core.raasPaypalUrl({id:"SF-20261202-0042", totalUsd:0}), /total above \$0/);
+  assert.throws(()=>core.raasPaypalUrl({id:"SF-20261202-ABCDEFGH", totalUsd:0}), /total above \$0/);
+});
+
+test("RaaS: a PayPal-confirmed payment only counts when it matches the order total",()=>{
+  assert.deepEqual(core.raasPaymentCheck(30, {verified:true, amount_usd:30, currency:"USD", paid_at:"2026-12-04T00:00:00Z"}),
+    {verified:true, amountUsd:30, matches:true, currency:"USD", paidAt:"2026-12-04T00:00:00Z", unavailable:false});
+  /* Underpayment: verified by PayPal, but NOT a paid order. */
+  const under = core.raasPaymentCheck(30, {verified:true, amount_usd:0.01, currency:"USD"});
+  assert.equal(under.verified, true);
+  assert.equal(under.matches, false);
+  /* No record at all: not verified, not paid — this is what ?paid=1 alone means. */
+  assert.equal(core.raasPaymentCheck(30, {verified:false}).verified, false);
+  assert.equal(core.raasPaymentCheck(30, {}).verified, false);
+  assert.equal(core.raasPaymentCheck(30, {verified:true, amount_usd:"15.00"}).matches, false);
+});
+
+test("RaaS: the Fixes return handler never marks an order paid from ?paid=1 alone",()=>{
+  const html = fs.readFileSync("fixes.html", "utf8");
+  assert.ok(html.includes("payment not yet confirmed"), "the return must say payment is not yet confirmed");
+  assert.ok(html.includes("raas-payment-status"), "the return must check the server-side payment status");
+  assert.ok(!/order\.status = "paid";\s*\n\s*upsertOrder\(order\);\s*\n\s*orderOut\.innerHTML = '<div class="note"><b>Payment received — thank you\./.test(html),
+    "no code path may mark an order paid on the PayPal return alone");
+  assert.ok(!html.includes("Payment received — thank you."), "the old self-asserted paid message must be gone");
 });
 
 test("RaaS: order validation catches a missing name, bad email, bad site and no issues",()=>{

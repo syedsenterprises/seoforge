@@ -51,12 +51,12 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
 <main>
   <h1>Proof of a live link</h1>
   <p class="meta">RaaS — Results as a Service, by SEOForge · No record, no payment.</p>
-  <p>Every order gets a dated proof record. We fetch the page and confirm the link is there with the right address and the right anchor text. This page is the template — a real order fills it in from its own proof record.</p>
+  <p>Every order gets a dated proof record. We fetch the page and confirm the link is there with the right address and the right anchor text. The record shown here without an order is a <b>sample</b> — a real order runs a live check on the spot and says plainly whether the link was found.</p>
 
-  <div id="paidNote" class="note" style="display:none"><b>Payment received — thank you.</b> This link stays live. The proof below is the record of what you paid for.</div>
+  <div id="paidNote" class="note" style="display:none"><b>Returned from PayPal — payment not yet confirmed.</b> This order stays unpaid until PayPal confirms the payment to us. A return from PayPal on its own is not proof of payment.</div>
 
   <div class="card">
-    <p><span class="badge" id="statusBadge">● LIVE</span></p>
+    <p><span class="badge" id="statusBadge">● SAMPLE — not a verified order</span></p>
     <table>
       <tr><td>Order</td><td id="fOrder">krea-2026-11-03</td></tr>
       <tr><td>Client</td><td id="fClient">Krea</td></tr>
@@ -77,16 +77,17 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
   </div>
 
   <h2>The proof record</h2>
-  <p class="muted">The same record as a file, produced by the worker-side checker (<code>scripts/raas-link-verify.cjs</code> in the SEOForge repo). A client can re-run the check themselves — the command is in the repo README, and the <a href="./">RaaS page</a> has a checker you can run in the browser.</p>
+  <p class="muted">The same record as a file, produced by the worker-side checker (<code>scripts/raas-link-verify.cjs</code> in the SEOForge repo). A client can re-run the check themselves — the command is in the repo README, and the <a href="./">RaaS page</a> has a checker you can run in the browser. A record only ever claims "live" after a check actually fetched the host page and found the link; a sample, an unchecked order, or a failed fetch never shows as live.</p>
   <pre id="proofJson">{
+  "note": "Sample record — the Krea order below is a historical example, not a live check.",
   "order_id": "krea-2026-11-03",
   "client": "Krea",
   "host_page": "https://lookforit.xyz/tools/luma.html",
   "target_href": "https://www.krea.ai/features/ai-video-generator",
   "anchor_text": "Krea",
   "rel": "sponsored",
-  "status": "live",
-  "http_status": 200,
+  "status": "sample",
+  "http_status": null,
   "checked_at": "2026-12-04T00:00:00Z",
   "amount_usd": 20,
   "paid": "2026-11-03"
@@ -99,55 +100,183 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
 </footer>
 <script>
 /* Fill the template from query params, e.g.
-   proof?order=RAAS-20261204-AB12&client=Acme&host=https://lookforit.xyz/tools/luma.html&href=https://example.com/page&anchor=Example&rel=sponsored&checked=2026-12-04T10:00:00Z&amount=30
-   The PayPal link is built by ./assets/core.js (raasLinkPaypalUrl — the
-   same _xclick pattern the Fixes page uses) and appears only after
-   verification. PayPal returns here with ?order=<id>&paid=1. */
+   proof?order=RAAS-20261204-ABCDEFGH&client=Acme&host=https://lookforit.xyz/tools/luma.html&href=https://example.com/page&anchor=Example&rel=sponsored&checked=2026-12-04T10:00:00Z&amount=30
+   Security fix 2026-12-04 (M2/M3/M1):
+   - M2: the page NEVER renders status "live" / http_status 200 from the
+     query string. The params are only the claim (which page, which link,
+     which anchor); the status comes from a real fetch of the host page
+     through the fetch-proxy edge function, checked in this browser, and
+     the record says "unverified" until that check runs. Without an order
+     the page is a labelled sample, not a proof.
+   - M3: link targets are allowlisted to http:/https: only (via
+     SEOForgeCore.normaliseSite, which rejects any other scheme, including
+     javascript:). An unsafe value is shown as text and never becomes a
+     clickable link.
+   - M1: PayPal returns here with ?order=<id>&paid=1. That only ever means
+     "returned from PayPal — payment not yet confirmed". The order counts
+     as paid only when the server-side payment-status endpoint reports a
+     PayPal-confirmed (IPN/webhook) payment for it. */
 (function(){
-  /* Tab icon follows the saved accent (resolved pre-paint by the bootstrap). */
   if(window.SEOForgeCore) SEOForgeCore.applyFavicon(document);
+  var SUPABASE_URL = "https://mzbesucdnjecinkdawzy.supabase.co";
+  var KEY = "sb_publishable_r61BK1KPrPVwF6O2AncpnA_vlg_xx6N"; /* public publishable key — same as the app and the Fixes page */
   var q = new URLSearchParams(location.search);
   function set(id, v){ if(v !== null && v !== undefined && v !== "") document.getElementById(id).textContent = v; }
-  function setLink(id, v){ if(v){ var a = document.getElementById(id); a.href = v; a.textContent = v; } }
-  if(q.get("order")){
-    set("fOrder", q.get("order"));
-    set("fClient", q.get("client"));
-    setLink("fHost", q.get("host"));
-    setLink("fHref", q.get("href"));
-    set("fAnchor", q.get("anchor"));
-    set("fRel", q.get("rel") || "sponsored");
-    set("fChecked", q.get("checked"));
-    var amount = parseFloat(q.get("amount") || "30");
-    if(!isFinite(amount) || amount <= 0) amount = 30;
-    set("fAmount", "$" + amount + " USD — due now, pay after verification");
-    document.getElementById("proofJson").textContent = JSON.stringify({
-      order_id: q.get("order"),
-      client: q.get("client") || "",
-      host_page: q.get("host") || "",
-      target_href: q.get("href") || "",
-      anchor_text: q.get("anchor") || "",
-      rel: q.get("rel") || "sponsored",
-      status: "live",
-      http_status: 200,
-      checked_at: q.get("checked") || "",
-      amount_usd: amount
-    }, null, 2);
-    if(q.get("paid") === "1"){
-      /* PayPal return: payment arrived. No pay button, just the record. */
-      document.getElementById("paidNote").style.display = "block";
-      set("fAmount", "$" + amount + " USD — paid");
-    } else if(window.SEOForgeCore){
-      var pay = window.SEOForgeCore.raasLinkPaypalUrl({
-        id: q.get("order"),
-        totalUsd: amount,
-        linkCount: parseInt(q.get("links") || "1", 10) || 1,
-        hostPage: q.get("host") || ""
-      });
-      document.getElementById("payBtn").href = pay;
-      document.getElementById("payAmount").textContent = "$" + amount + " USD";
-      document.getElementById("payCard").style.display = "block";
+  function setLink(id, v){
+    if(!v) return;
+    var a = document.getElementById(id);
+    var safe = window.SEOForgeCore ? window.SEOForgeCore.normaliseSite(v) : "";
+    if(safe){ a.href = safe; a.textContent = safe; }
+    else { a.removeAttribute("href"); a.textContent = v; } /* unsafe scheme (e.g. javascript:): text only, never a link */
+  }
+  function setBadge(t){ document.getElementById("statusBadge").textContent = t; }
+  function setProofJson(rec){ document.getElementById("proofJson").textContent = JSON.stringify(rec, null, 2); }
+  function normHref(h, base){
+    try{ return new URL(h, base).href.replace(/\/+$/, ""); }catch(e){ return ""; }
+  }
+  function normText(s){ return String(s || "").replace(/\s+/g, " ").trim().toLowerCase(); }
+  async function edge(fn, body, ms){
+    var c = new AbortController();
+    var t = setTimeout(function(){ c.abort(); }, ms || 20000);
+    try{
+      var res = await fetch(SUPABASE_URL + "/functions/v1/" + fn, {method:"POST", headers:{"Content-Type":"application/json", apikey:KEY, Authorization:"Bearer " + KEY}, body:JSON.stringify(body), signal:c.signal});
+      var data = await res.json().catch(function(){ return {}; });
+      return {ok:res.ok, status:res.status, data:data};
+    }finally{ clearTimeout(t); }
+  }
+  async function checkPayment(orderId, amount){
+    var note = document.getElementById("paidNote");
+    try{
+      var r = await edge("raas-payment-status", {order_id: orderId}, 15000);
+      var d = r.data || {};
+      var check = window.SEOForgeCore ? window.SEOForgeCore.raasPaymentCheck(amount, d) : {verified:false};
+      if(check.verified && check.matches){
+        note.innerHTML = "<b>Payment confirmed by PayPal — thank you.</b> " + "$" + check.amountUsd.toFixed(2) + " received for this order. This link stays live.";
+        note.style.display = "block";
+        set("fAmount", "$" + check.amountUsd.toFixed(2) + " USD — paid (confirmed by PayPal)");
+      } else if(check.verified && !check.matches){
+        note.innerHTML = "<b>Payment received but it does not match this order.</b> PayPal confirmed $" + check.amountUsd.toFixed(2) + ", but this order is $" + amount.toFixed(2) + ". The order stays unpaid — email contact@syedsenterprises.org with your order ID.";
+        note.style.display = "block";
+        set("fAmount", "$" + amount.toFixed(2) + " USD — underpaid, see note above");
+      } else {
+        note.innerHTML = "<b>Returned from PayPal — payment not yet confirmed.</b> This order stays unpaid until PayPal confirms the payment to us (usually within a few minutes). A return from PayPal on its own is not proof of payment.";
+        note.style.display = "block";
+      }
+    }catch(e){
+      note.innerHTML = "<b>Returned from PayPal — payment not yet confirmed.</b> The payment check is unavailable at the moment; the order stays unpaid until PayPal confirms it.";
+      note.style.display = "block";
     }
   }
+  if(!q.get("order")){
+    /* No order: the static Krea record below is a SAMPLE. Say so in the
+       badge and in the JSON — it must never be readable as a live proof. */
+    setBadge("● SAMPLE — not a verified order");
+    setProofJson({
+      note: "Sample record — the Krea order below is a historical example, not a live check.",
+      order_id: "krea-2026-11-03",
+      client: "Krea",
+      host_page: "https://lookforit.xyz/tools/luma.html",
+      target_href: "https://www.krea.ai/features/ai-video-generator",
+      anchor_text: "Krea",
+      rel: "sponsored",
+      status: "sample",
+      http_status: null,
+      checked_at: "2026-12-04T00:00:00Z",
+      amount_usd: 20,
+      paid: "2026-11-03"
+    });
+    return;
+  }
+  var orderId = q.get("order");
+  var host = q.get("host") || "";
+  var href = q.get("href") || "";
+  var anchor = q.get("anchor") || "";
+  var amount = parseFloat(q.get("amount") || "30");
+  if(!isFinite(amount) || amount <= 0) amount = 30;
+  set("fOrder", orderId);
+  set("fClient", q.get("client"));
+  setLink("fHost", host);
+  setLink("fHref", href);
+  set("fAnchor", anchor);
+  set("fRel", q.get("rel") || "sponsored");
+  set("fChecked", q.get("checked"));
+  set("fAmount", "$" + amount + " USD — claimed amount, payment not confirmed");
+  /* The claimed details are shown, but the STATUS is unverified until the
+     live check below fetches the host page and finds the link. */
+  setBadge("● UNVERIFIED — checking…");
+  var record = {
+    order_id: orderId,
+    client: q.get("client") || "",
+    host_page: host,
+    target_href: href,
+    anchor_text: anchor,
+    rel: q.get("rel") || "sponsored",
+    status: "unverified",
+    http_status: null,
+    checked_at: "",
+    amount_usd: amount,
+    paid: "not confirmed"
+  };
+  setProofJson(record);
+  if(q.get("paid") === "1") checkPayment(orderId, amount);
+  /* Real live check: fetch the host page through the fetch-proxy edge
+     function and look for an <a> with the claimed href + anchor text.
+     Only a found link earns status "live" and an http_status. */
+  (async function checkLive(){
+    if(!host || !href || !anchor){ setBadge("● UNVERIFIED — missing link details"); record.status = "unverified"; setProofJson(record); return; }
+    try{
+      var r = await edge("fetch-proxy", {url: host}, 25000);
+      if(!r.ok || typeof r.data.text !== "string"){
+        setBadge("● CHECK FAILED — could not fetch the host page");
+        record.status = "check-failed";
+        record.checked_at = new Date().toISOString();
+        setProofJson(record);
+        return;
+      }
+      var doc = new DOMParser().parseFromString(r.data.text, "text/html");
+      var wantHref = normHref(href, host);
+      var wantAnchor = normText(anchor);
+      var found = false, foundRel = null;
+      Array.prototype.slice.call(doc.querySelectorAll("a")).forEach(function(a){
+        var h = a.getAttribute("href");
+        if(!h) return;
+        if(normHref(h, host) !== wantHref) return;
+        var t = normText(a.textContent);
+        if(t !== wantAnchor && t.indexOf(wantAnchor) === -1) return;
+        found = true;
+        foundRel = a.getAttribute("rel") || null;
+      });
+      record.checked_at = new Date().toISOString();
+      record.http_status = r.data.status != null ? r.data.status : null;
+      if(foundRel !== null) record.rel = foundRel;
+      if(found){
+        record.status = "live";
+        setBadge("● LIVE");
+        set("fChecked", record.checked_at);
+        setProofJson(record);
+        if(q.get("paid") !== "1" && window.SEOForgeCore){
+          var pay = window.SEOForgeCore.raasLinkPaypalUrl({
+            id: orderId,
+            totalUsd: amount,
+            linkCount: parseInt(q.get("links") || "1", 10) || 1,
+            hostPage: host
+          });
+          document.getElementById("payBtn").href = pay;
+          document.getElementById("payAmount").textContent = "$" + amount + " USD";
+          document.getElementById("payCard").style.display = "block";
+        }
+      } else {
+        record.status = "not-live";
+        setBadge("● NOT LIVE — link not found on the host page");
+        setProofJson(record);
+      }
+    }catch(e){
+      setBadge("● CHECK FAILED — could not fetch the host page");
+      record.status = "check-failed";
+      record.checked_at = new Date().toISOString();
+      setProofJson(record);
+    }
+  })();
 })();
 </script>
 </body>

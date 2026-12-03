@@ -321,7 +321,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       var email = document.getElementById("raasEmail").value;
       var issues = selectedIssues();
       var order = {
-        id: SEOForgeCore.raasOrderId(new Date(), Math.floor(Math.random()*10000)),
+        id: SEOForgeCore.raasOrderId(new Date(), SEOForgeCore.raasRandomSuffix()),
         createdAt: new Date().toISOString(),
         name: (name||"").trim(),
         email: (email||"").trim(),
@@ -372,7 +372,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
           ? '<div class="row"><a class="btn" href="' + esc(payUrl) + '" target="_blank" rel="noopener">Pay ' + money(order.totalUsd) + ' with PayPal</a>'
             + '<a class="btn secondary" href="' + esc(orderMailto(order)) + '">Email this order to Syed</a>'
             + '<button class="btn secondary" id="raasDownloadOrder" type="button">Download order (JSON)</button></div>'
-            + '<p class="muted">Paying opens PayPal in a new tab. After payment, PayPal returns you here and the order is marked paid. Your order ID travels with the payment, so we can match it. Prefer to email first? The email button above sends the order with no payment attached.</p>'
+            + '<p class="muted">Paying opens PayPal in a new tab. After payment, PayPal returns you here — but the order is marked paid only after PayPal confirms the payment to us (usually within a few minutes). A return from PayPal on its own is not proof of payment. Your order ID travels with the payment, so we can match it. Prefer to email first? The email button above sends the order with no payment attached.</p>'
           : '<p class="muted">This order is ' + esc(order.status) + '. Its verification lives under My orders below.</p>'
             + '<div class="row"><button class="btn secondary" id="raasDownloadOrder" type="button">Download order (JSON)</button></div>')
       + '</div>';
@@ -392,11 +392,13 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
         ? '<button class="btn small" data-raas-verify="' + esc(o.id) + '" type="button">Re-run audit to verify</button>' : "";
       var payBtn = (o.status === "submitted" && payUrl)
         ? '<a class="btn small" href="' + esc(payUrl) + '" target="_blank" rel="noopener">Pay ' + money(o.totalUsd) + ' with PayPal</a>' : "";
+      var checkBtn = (o.status === "submitted")
+        ? '<button class="btn small secondary" data-raas-check="' + esc(o.id) + '" type="button">Check payment status</button>' : "";
       var afterLine = o.after ? '<p class="muted">Last verification: ' + esc(new Date(o.after.verifiedAt).toLocaleString("en-GB")) + ' — ' + o.after.fixedCount + ' of ' + o.issues.length + ' issue(s) fixed.</p>' : "";
       return '<div class="order-card"><h3>Order ' + esc(o.id) + ' ' + statusPill(o.status) + '</h3>'
         + '<p>Site: <b>' + esc(o.site) + '</b> · ' + o.issues.length + ' issue(s) · Total: <b>' + money(o.totalUsd) + '</b></p>'
         + afterLine
-        + '<div class="row">' + payBtn + verifyBtn
+        + '<div class="row">' + payBtn + checkBtn + verifyBtn
         + '<button class="btn small secondary" data-raas-view="' + esc(o.id) + '" type="button">View order</button>'
         + '<button class="btn small secondary" data-raas-download="' + esc(o.id) + '" type="button">Download (JSON)</button></div></div>';
     }).join("");
@@ -408,6 +410,15 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
     });
     ordersOut.querySelectorAll("[data-raas-verify]").forEach(function(b){
       b.addEventListener("click", function(){ verifyOrder(b.dataset.raasVerify); });
+    });
+    ordersOut.querySelectorAll("[data-raas-check]").forEach(function(b){
+      b.addEventListener("click", function(){
+        var o = findOrder(b.dataset.raasCheck);
+        if(!o) return;
+        orderOut.innerHTML = '<div class="note"><b>Checking payment with PayPal…</b> Order ' + esc(o.id) + ' stays unpaid until PayPal confirms the payment.</div>';
+        orderOut.scrollIntoView({behavior:"smooth", block:"start"});
+        checkPaymentStatus(o).then(function(data){ applyPaymentCheck(o, data); });
+      });
     });
   }
   async function verifyOrder(orderId){
@@ -452,9 +463,40 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       prog.textContent = "";
     }finally{ btn.disabled = false; }
   }
-  /* PayPal return / cancel: the PayPal link returns here with
-     ?order=<id>&paid=1 (paid) or ?order=<id> (cancelled). Mark the order
-     paid only when the matching order exists in this browser. */
+  /* PayPal return / cancel (security fix 2026-12-04, M1): the PayPal link
+     returns here with ?order=<id>&paid=1 (returned) or ?order=<id>
+     (cancelled). ?paid=1 is NOT proof of payment — anyone can type it, and
+     the amount in the PayPal URL is editable in the browser before paying.
+     So a return only ever says "payment not yet confirmed", and the order
+     is marked paid only when the server-side payment-status endpoint
+     reports a PayPal-confirmed (IPN/webhook) payment for this order id
+     whose amount matches the order total. An underpayment stays unpaid and
+     is shown as such. Until the IPN listener + status endpoint are
+     deployed, every return stays "not yet confirmed" — the seller still
+     matches payments by hand in PayPal, as before. */
+  async function checkPaymentStatus(order){
+    try{
+      var res = await fetch(SUPABASE_URL + "/functions/v1/raas-payment-status", {method:"POST", headers:{"Content-Type":"application/json", apikey:KEY, Authorization:"Bearer " + KEY}, body:JSON.stringify({order_id:order.id})});
+      var data = await res.json().catch(function(){ return {}; });
+      return data || {};
+    }catch(e){ return {verified:false, unavailable:true}; }
+  }
+  function applyPaymentCheck(order, data){
+    var check = window.SEOForgeCore ? SEOForgeCore.raasPaymentCheck(order.totalUsd, data) : {verified:false, matches:false, amountUsd:null, unavailable:true};
+    if(check.verified && check.matches){
+      order.status = "paid";
+      upsertOrder(order);
+      orderOut.innerHTML = '<div class="note"><b>Payment confirmed by PayPal — thank you.</b> Order ' + esc(order.id) + ' is paid (' + money(check.amountUsd) + '). The fixes start from here; use “Re-run audit to verify” under My orders once they are done.</div>';
+    } else if(check.verified && !check.matches){
+      orderOut.innerHTML = '<div class="err"><b>Payment received but it does not match this order.</b> PayPal confirmed ' + money(check.amountUsd) + ' for order ' + esc(order.id) + ', but the order total is ' + money(order.totalUsd) + '. The order stays unpaid — email <a href="mailto:contact@syedsenterprises.org">contact@syedsenterprises.org</a> with your order ID so we can sort it out. Do not pay the difference through a new link without confirming first.</div>';
+    } else if(check.unavailable){
+      orderOut.innerHTML = '<div class="note"><b>Returned from PayPal — payment not yet confirmed.</b> Order ' + esc(order.id) + ' stays unpaid for now: the payment check is unavailable at the moment. PayPal usually confirms within a few minutes — use “Check payment status” under My orders to try again, or email <a href="mailto:contact@syedsenterprises.org">contact@syedsenterprises.org</a> with your order ID.</div>';
+    } else {
+      orderOut.innerHTML = '<div class="note"><b>Returned from PayPal — payment not yet confirmed.</b> Order ' + esc(order.id) + ' stays unpaid until PayPal confirms the payment to us (usually within a few minutes). If you did pay, use “Check payment status” under My orders to try again — or email <a href="mailto:contact@syedsenterprises.org">contact@syedsenterprises.org</a> with your order ID. A return from PayPal on its own is not proof of payment.</div>';
+    }
+    renderOrderCard(order);
+    renderMyOrders();
+  }
   (function handleReturn(){
     try{
       var params = new URLSearchParams(location.search);
@@ -463,13 +505,15 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       var order = findOrder(id);
       if(!order) return;
       if(params.get("paid") === "1" && order.status === "submitted"){
-        order.status = "paid";
-        upsertOrder(order);
-        orderOut.innerHTML = '<div class="note"><b>Payment received — thank you.</b> Order ' + esc(id) + ' is marked paid. The fixes start from here; use “Re-run audit to verify” under My orders once they are done.</div>';
+        orderOut.innerHTML = '<div class="note"><b>Returned from PayPal — checking payment…</b> Order ' + esc(id) + ' stays unpaid until PayPal confirms the payment.</div>';
+        renderOrderCard(order);
+        checkPaymentStatus(order).then(function(data){ applyPaymentCheck(order, data); });
       } else if(params.get("paid") !== "1" && order.status === "submitted"){
         orderOut.innerHTML = '<div class="note"><b>Payment was cancelled.</b> Order ' + esc(id) + ' is saved and unpaid — you can pay any time from My orders below.</div>';
+        renderOrderCard(order);
+      } else {
+        renderOrderCard(order);
       }
-      renderOrderCard(order);
     }catch(e){ /* a bad query string never blocks the page */ }
   })();
   btn.addEventListener("click", runRaasAudit);

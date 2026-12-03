@@ -106,7 +106,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
   function unitPrice(n){ return core ? core.raasLinkUnitPrice(n) : (n >= 5 ? 25 : 30); }
   function orderTotal(n){ return core ? core.raasLinkOrderTotal(n) : (n <= 0 ? 0 : n * unitPrice(n)); }
   function newOrderId(){
-    var seed = Math.random().toString(36).slice(2, 6).toUpperCase();
+    var seed = core ? core.raasRandomSuffix() : Math.random().toString(36).slice(2, 10).toUpperCase();
     return core ? core.raasLinkOrderId(new Date(), seed) : "RAAS-" + new Date().toISOString().slice(0, 10).replace(/-/g, "") + "-" + seed;
   }
   function updateHint(){

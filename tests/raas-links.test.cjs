@@ -31,27 +31,29 @@ test("RaaS links: order total is unit price times links, no minimum",()=>{
   assert.equal(core.raasLinkOrderTotal(10), 250);
 });
 
-test("RaaS links: order ids are RAAS-YYYYMMDD-XXXX and deterministic",()=>{
-  assert.equal(core.raasLinkOrderId(new Date("2026-12-04T10:00:00Z"), "ab12"), "RAAS-20261204-AB12");
-  assert.equal(core.raasLinkOrderId(new Date("2026-12-04T10:00:00Z"), "zz99"), "RAAS-20261204-ZZ99");
-  assert.match(core.raasLinkOrderId(new Date("2026-12-04T10:00:00Z")), /^RAAS-20261204-[A-Z0-9]{4}$/);
+test("RaaS links: order ids are RAAS-YYYYMMDD-XXXXXXXX (8-char CSPRNG suffix) and deterministic",()=>{
+  assert.equal(core.raasLinkOrderId(new Date("2026-12-04T10:00:00Z"), "ab12cd34"), "RAAS-20261204-AB12CD34");
+  assert.equal(core.raasLinkOrderId(new Date("2026-12-04T10:00:00Z"), "zz99yy88"), "RAAS-20261204-ZZ99YY88");
+  assert.match(core.raasLinkOrderId(new Date("2026-12-04T10:00:00Z")), /^RAAS-20261204-[A-Z0-9]{8}$/);
 });
 
 test("RaaS links: PayPal link is _xclick to the right business email in USD, order id in custom and invoice",()=>{
-  const order={id:"RAAS-20261204-AB12", totalUsd:60, linkCount:2, hostPage:"https://lookforit.xyz/tools/luma.html"};
+  const order={id:"RAAS-20261204-AB12CD34", totalUsd:60, linkCount:2, hostPage:"https://lookforit.xyz/tools/luma.html"};
   const url=core.raasLinkPaypalUrl(order);
   assert.ok(url.startsWith("https://www.paypal.com/cgi-bin/webscr?cmd=_xclick"), url);
   assert.ok(url.includes("business=syedsinterprises%40gmail.com"), url);
   assert.ok(url.includes("amount=60.00"), url);
   assert.ok(url.includes("currency_code=USD"), url);
-  assert.ok(url.includes("custom=RAAS-20261204-AB12"), url);
-  assert.ok(url.includes("invoice=RAAS-20261204-AB12"), url);
-  assert.ok(url.includes("item_name=" + encodeURIComponent("RaaS live backlink order RAAS-20261204-AB12 - 2 links on lookforit.xyz")), url);
-  assert.ok(url.includes("return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/raas/proof?order=RAAS-20261204-AB12&paid=1")), url);
-  assert.ok(url.includes("cancel_return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/raas/proof?order=RAAS-20261204-AB12")), url);
+  assert.ok(url.includes("custom=RAAS-20261204-AB12CD34"), url);
+  assert.ok(url.includes("invoice=RAAS-20261204-AB12CD34"), url);
+  assert.ok(url.includes("item_name=" + encodeURIComponent("RaaS live backlink order RAAS-20261204-AB12CD34 - 2 links on lookforit.xyz")), url);
+  assert.ok(url.includes("return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/raas/proof?order=RAAS-20261204-AB12CD34&paid=1")), url);
+  assert.ok(url.includes("cancel_return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/raas/proof?order=RAAS-20261204-AB12CD34")), url);
+  /* Security fix 2026-12-04 (M1): PayPal must send an IPN for this payment. */
+  assert.ok(url.includes("notify_url=" + encodeURIComponent(core.RAAS_IPN_URL)), url);
   assert.equal(core.RAAS_PAYPAL_EMAIL, "syedsinterprises@gmail.com");
   assert.throws(()=>core.raasLinkPaypalUrl({totalUsd:30}), /order id/);
-  assert.throws(()=>core.raasLinkPaypalUrl({id:"RAAS-20261204-AB12", totalUsd:0}), /total above \$0/);
+  assert.throws(()=>core.raasLinkPaypalUrl({id:"RAAS-20261204-AB12CD34", totalUsd:0}), /total above \$0/);
 });
 
 test("RaaS links: order validation catches a missing name, bad email, bad site, bad count, bad URL and bad anchor",()=>{
@@ -116,7 +118,19 @@ test("RaaS links: the section pages exist, carry the offer and the Krea proof, a
   assert.match(proof, /paid=1/);
   assert.match(proof, /krea-2026-11-03/);
   assert.ok(!/auth=signup/.test(proof), "the proof page must not ask for a signup");
+  /* Security fix 2026-12-04 (M2/M3): no live status is ever rendered from
+     query params — the page starts UNVERIFIED and only a real fetch of the
+     host page earns "live"; link targets are allowlisted to http(s) only. */
+  assert.ok(proof.includes("UNVERIFIED"), "the proof page must start unverified, never live");
+  assert.ok(proof.includes("not yet confirmed"), "?paid=1 must mean not yet confirmed, never paid");
+  assert.ok(!proof.includes('http_status: 200'), "no hardcoded http_status 200 may be rendered");
+  assert.ok(!proof.includes('status: "live",'), "no hardcoded live status may be rendered from params");
+  assert.ok(proof.includes("normaliseSite"), "link targets must pass the http(s) allowlist");
+  assert.ok(proof.includes("SAMPLE"), "the no-order template must be labelled a sample");
 
+  /* NOTE (security fix 2026-12-04): raas/orders.json is removed from the
+     repo in the deletion commit that follows this one; this block is then
+     replaced by an assertion that the file is absent + gitignored. */
   const queue=JSON.parse(fs.readFileSync("raas/orders.json", "utf8"));
   assert.equal(queue.version, 1);
   assert.equal(queue.delivered.length, 1);

@@ -409,6 +409,15 @@
   const RAAS_PRICE_PER_ISSUE_USD = 5;
   const RAAS_PAYPAL_EMAIL = "syedsinterprises@gmail.com";
   const RAAS_PAYPAL_URL = "https://www.paypal.com/cgi-bin/webscr";
+  /* RaaS payment verification (security fix 2026-12-04, M1): PayPal sends an
+     Instant Payment Notification to this URL for every _xclick payment, so a
+     payment can be confirmed server-side instead of trusting the ?paid=1
+     return. The IPN listener is supabase/functions/raas-paypal-ipn/; the
+     status endpoint is supabase/functions/raas-payment-status/. Until the
+     IPN listener is deployed and the SQL migration applied, no payment is
+     verified — the pages say so plainly instead of marking orders paid. */
+  const RAAS_IPN_URL = "https://mzbesucdnjecinkdawzy.supabase.co/functions/v1/raas-paypal-ipn";
+  const RAAS_PAYMENT_STATUS_URL = "https://mzbesucdnjecinkdawzy.supabase.co/functions/v1/raas-payment-status";
   const RAAS_SITE_URL = "https://seoforge.syedsenterprises.org";
   const RAAS_CHECK_IDS = {
     "HTTPS": "https",
@@ -447,16 +456,47 @@
     if (n <= 0) return 0;
     return n * RAAS_PRICE_PER_ISSUE_USD;
   }
-  /* Order id: SF-YYYYMMDD-NNNN (UTC date, zero-padded random 0–9999). The
-     date and random are injected so tests can pin them. */
+  /* Order id: SF-YYYYMMDD-XXXXXXXX (UTC date, 8 chars from a CSPRNG).
+     The old 4-digit suffix had ~10k possibilities per day and made a
+     fabricated ?order=…&paid=1 URL trivially plausible-looking (L3). The
+     random part is injected as an 8-char string so tests can pin it; a
+     short/ missing value is replaced with a fresh random suffix. */
+  function raasRandomSuffix(){
+    const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+    let out = "";
+    try{
+      const g = (typeof crypto !== "undefined" && crypto.getRandomValues)
+        ? crypto.getRandomValues(new Uint8Array(8)) : null;
+      if(g){ for(let i=0;i<8;i++) out += chars[g[i] % chars.length]; return out; }
+    }catch(e){ /* fall through to Math.random below */ }
+    for(let i=0;i<8;i++) out += chars[Math.floor(Math.random() * chars.length)];
+    return out;
+  }
   function raasOrderId(date, rand){
     let d = date ? new Date(date) : new Date();
     if (isNaN(d.getTime())) d = new Date();
     const y = d.getUTCFullYear();
     const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
     const day = String(d.getUTCDate()).padStart(2, "0");
-    const n = Math.max(0, Math.min(9999, Math.floor(+rand || 0)));
-    return "SF-" + y + mo + day + "-" + String(n).padStart(4, "0");
+    let code = String(rand == null ? "" : rand).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (code.length < 8) code = raasRandomSuffix();
+    return "SF-" + y + mo + day + "-" + code;
+  }
+  /* Compare a PayPal-confirmed payment (from raas-payment-status) with the
+     amount the order actually costs. A verified payment of the wrong amount
+     is NOT a paid order — it is an underpayment the seller must see. */
+  function raasPaymentCheck(expectedTotalUsd, verified){
+    const v = verified || {};
+    const amount = +v.amount_usd;
+    const ok = v.verified === true && isFinite(amount) && amount > 0;
+    return {
+      verified: ok,
+      amountUsd: ok ? amount : null,
+      matches: ok && Math.abs(amount - (+expectedTotalUsd || 0)) < 0.005,
+      currency: String(v.currency || "USD"),
+      paidAt: v.paid_at || null,
+      unavailable: !!v.unavailable
+    };
   }
   function raasPaypalUrl(order){
     const o = order || {};
@@ -471,7 +511,13 @@
     /* The order id travels in `custom` (kept: PayPal returns it on IPN) AND
        in `invoice`, which PayPal displays on the checkout page — before the
        fix the payer only ever saw PayPal's own token, so a paying client
-       had no visible link between the payment and their order. */
+       had no visible link between the payment and their order. `notify_url`
+       tells PayPal where to send the IPN for this payment (security fix
+       2026-12-04, M1): the IPN listener verifies the payment server-side.
+       NOTE: the `amount` in this URL is still what the buyer's browser
+       sends — PayPal charges it as given. The amount is NOT trusted on
+       return: the order is marked paid only when the IPN listener has
+       recorded a matching PayPal-confirmed payment (see fixes.html). */
     return RAAS_PAYPAL_URL + "?cmd=_xclick"
       + "&business=" + encodeURIComponent(RAAS_PAYPAL_EMAIL)
       + "&item_name=" + encodeURIComponent(item)
@@ -479,6 +525,7 @@
       + "&currency_code=USD"
       + "&custom=" + encodeURIComponent(id)
       + "&invoice=" + encodeURIComponent(id)
+      + "&notify_url=" + encodeURIComponent(RAAS_IPN_URL)
       + "&return=" + encodeURIComponent(ret)
       + "&cancel_return=" + encodeURIComponent(cancel);
   }
@@ -524,20 +571,19 @@
     if (n <= 0) return 0;
     return n * raasLinkUnitPrice(n);
   }
-  /* Order id: RAAS-YYYYMMDD-XXXX (UTC date, 4 uppercase letters/digits).
-     The random part is injected so tests can pin it; without it a random
-     4-character code is generated, as the standalone order page does. */
+  /* Order id: RAAS-YYYYMMDD-XXXXXXXX (UTC date, 8 chars from a CSPRNG).
+     Same L3 fix as raasOrderId: the old 4-char code had ~1.7M possibilities
+     and was trivially guessable. The random part is injected as an 8-char
+     string so tests can pin it; a short/missing value is replaced with a
+     fresh random suffix. */
   function raasLinkOrderId(date, rand){
     let d = date ? new Date(date) : new Date();
     if (isNaN(d.getTime())) d = new Date();
     const y = d.getUTCFullYear();
     const mo = String(d.getUTCMonth() + 1).padStart(2, "0");
     const day = String(d.getUTCDate()).padStart(2, "0");
-    let code = String(rand || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
-    if (code.length < 4) {
-      const gen = Math.random().toString(36).slice(2, 6).toUpperCase();
-      code = (code + gen + "XXXX").slice(0, 4);
-    }
+    let code = String(rand == null ? "" : rand).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+    if (code.length < 8) code = raasRandomSuffix();
     return "RAAS-" + y + mo + day + "-" + code;
   }
   function raasLinkPaypalUrl(order){
@@ -552,7 +598,10 @@
     const cancel = RAAS_SITE_URL + "/raas/proof?order=" + encodeURIComponent(id);
     /* Same pattern as raasPaypalUrl (fixes): the order id travels in
        `custom` (PayPal returns it on IPN) AND in `invoice`, which PayPal
-       displays on the checkout page. */
+       displays on the checkout page. `notify_url` points at the IPN
+       listener (M1) and the `amount` here is not trusted on return — the
+       order counts as paid only when the IPN listener has recorded a
+       PayPal-confirmed payment for it (see raas/proof.html). */
     return RAAS_PAYPAL_URL + "?cmd=_xclick"
       + "&business=" + encodeURIComponent(RAAS_PAYPAL_EMAIL)
       + "&item_name=" + encodeURIComponent(item)
@@ -560,6 +609,7 @@
       + "&currency_code=USD"
       + "&custom=" + encodeURIComponent(id)
       + "&invoice=" + encodeURIComponent(id)
+      + "&notify_url=" + encodeURIComponent(RAAS_IPN_URL)
       + "&return=" + encodeURIComponent(ret)
       + "&cancel_return=" + encodeURIComponent(cancel);
   }
@@ -577,7 +627,7 @@
     if (anchor.length < 1 || anchor.length > 80) errors.push("Enter anchor text (up to 80 characters).");
     return errors;
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, faviconSvg, faviconSvgDataUrl, applyFavicon, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL, raasLinkUnitPrice, raasLinkOrderTotal, raasLinkOrderId, raasLinkPaypalUrl, raasLinkValidateOrder, RAAS_LINK_PRICE_USD, RAAS_LINK_BULK_PRICE_USD, RAAS_LINK_BULK_MIN, RAAS_LINK_SITES };
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, faviconSvg, faviconSvgDataUrl, applyFavicon, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasRandomSuffix, raasPaymentCheck, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL, RAAS_IPN_URL, RAAS_PAYMENT_STATUS_URL, raasLinkUnitPrice, raasLinkOrderTotal, raasLinkOrderId, raasLinkPaypalUrl, raasLinkValidateOrder, RAAS_LINK_PRICE_USD, RAAS_LINK_BULK_PRICE_USD, RAAS_LINK_BULK_MIN, RAAS_LINK_SITES };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);
