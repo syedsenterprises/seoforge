@@ -206,6 +206,25 @@
     const grade = score>=90 ? "Excellent" : score>=70 ? "Good" : score>=50 ? "Needs work" : "Poor";
     return {score:score, grade:grade, rows:rows};
   }
+  /* Count real H1 headings on a parsed page. An <h1> counts only when it
+     has text content or element content (e.g. a logo image) — an empty
+     <h1></h1> is not a heading and must not satisfy "Exactly one H1".
+     Pure over the parsed doc, so it is unit testable with a stub doc.
+     (Verified 3 Dec 2026: the live example.com static HTML contains no
+     <h1> at all — "Example Domain" is only the <title> — so an audit
+     reporting 0 H1 tags for it is correct; the count itself was never
+     wrong, it was just untestable and counted empty h1s as headings.) */
+  function countH1s(doc){
+    if(!doc || typeof doc.querySelectorAll !== "function") return 0;
+    var all = doc.querySelectorAll("h1"), n = 0;
+    for(var i=0;i<all.length;i++){
+      var el = all[i];
+      var text = String((el && el.textContent) || "").trim();
+      var hasKids = !!(el && el.children && el.children.length);
+      if(text || hasKids) n++;
+    }
+    return n;
+  }
   /* The 8 Health Check rules as pure data: given a page's real values, return
      the 8 checks with pass/warn/detail. The app and the landing hero widget
      both use this, so the free hero audit and the in-app Health Check can
@@ -407,12 +426,17 @@
     const item = "SEOForge fix order " + id + " - " + count + " issue" + (count === 1 ? "" : "s") + (host ? " for " + host : "");
     const ret = RAAS_SITE_URL + "/fixes.html?order=" + encodeURIComponent(id) + "&paid=1";
     const cancel = RAAS_SITE_URL + "/fixes.html?order=" + encodeURIComponent(id);
+    /* The order id travels in `custom` (kept: PayPal returns it on IPN) AND
+       in `invoice`, which PayPal displays on the checkout page — before the
+       fix the payer only ever saw PayPal's own token, so a paying client
+       had no visible link between the payment and their order. */
     return RAAS_PAYPAL_URL + "?cmd=_xclick"
       + "&business=" + encodeURIComponent(RAAS_PAYPAL_EMAIL)
       + "&item_name=" + encodeURIComponent(item)
       + "&amount=" + total.toFixed(2)
       + "&currency_code=USD"
       + "&custom=" + encodeURIComponent(id)
+      + "&invoice=" + encodeURIComponent(id)
       + "&return=" + encodeURIComponent(ret)
       + "&cancel_return=" + encodeURIComponent(cancel);
   }
@@ -438,7 +462,7 @@
     const still = before.filter(function(i){ return openIds[i.id]; });
     return { fixed: fixed, stillOpen: still, fixedCount: fixed.length, stillOpenCount: still.length };
   }
-  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL };
+  const api = { normaliseSite, normHost, csvCell, validatePreferences, resolveAccent, accentProperties, applyAccent, accentOn, accentIsLight, accentReadableOn, relLuminance, contrastRatioHex, extractSpeedMetrics, scoreSpeedMetrics, countH1s, healthChecks, scoreContent, buildBrandPrompts, raasFixableIssues, raasOrderTotal, raasOrderId, raasPaypalUrl, raasValidateOrder, raasVerify, RAAS_PRICE_PER_ISSUE_USD, RAAS_PAYPAL_EMAIL };
   if (typeof module !== "undefined" && module.exports) module.exports = api;
   else root.SEOForgeCore = api;
 })(globalThis);

@@ -215,7 +215,7 @@
     var title = ((doc.querySelector("title")||{}).textContent||"").trim();
     var descEl = doc.querySelector('meta[name="description"]');
     var desc = descEl ? (descEl.getAttribute("content")||"") : "";
-    var h1s = doc.querySelectorAll("h1").length;
+    var h1s = SEOForgeCore.countH1s(doc);
     var imgs = Array.prototype.slice.call(doc.querySelectorAll("img"));
     var noAlt = imgs.filter(function(i){ return !((i.getAttribute("alt")||"").trim()); }).length;
     var viewport = !!doc.querySelector('meta[name="viewport"]');
@@ -245,7 +245,7 @@
     if(!current) return;
     var passed = current.checks.filter(function(c){ return c.pass; }).length;
     var rows = current.checks.map(function(c){
-      var pill = c.pass ? '<span class="pill ok">Pass</span>' : c.warn ? '<span class="pill warn">Check</span>' : '<span class="pill bad">Fail</span>';
+      var pill = c.pass ? '<span class="pill ok">Pass</span>' : '<span class="pill bad">Fail</span>';
       var issue = null;
       for(var i=0;i<current.issues.length;i++) if(current.issues[i].name === c.name) issue = current.issues[i];
       var fixCell, priceCell;

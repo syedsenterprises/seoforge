@@ -68,6 +68,40 @@ test("RaaS: audit tables never split check names mid-word on phones",()=>{
   assert.ok(!/\$25 minimum/.test(html), "no $25 minimum copy may remain");
 });
 
+test("RaaS: H1 count counts only headings with content (Gap 2, 3 Dec 2026)",()=>{
+  /* Regression test: an h1 with text content counts as 1 — example.com-like
+     HTML (<h1>Example Domain</h1>) must count exactly one H1. An empty h1
+     is not a heading; an image-only h1 (logo) still counts. Note the live
+     example.com static HTML contains no <h1> at all ("Example Domain" is
+     only the <title>), so a 0 count for it is correct — verified by direct
+     fetch of the page, the fetch-proxy UA and the allorigins fallback. */
+  const doc = (h1s) => ({querySelectorAll: (sel) => sel === "h1" ? h1s : []});
+  assert.equal(core.countH1s(doc([{textContent:"Example Domain", children:[]}])), 1);
+  assert.equal(core.countH1s(doc([])), 0);
+  assert.equal(core.countH1s(doc([{textContent:"   ", children:[]}])), 0);
+  assert.equal(core.countH1s(doc([{textContent:"", children:[{}]}])), 1);
+  assert.equal(core.countH1s(doc([{textContent:"One", children:[]}, {textContent:"Two", children:[]}])), 2);
+  assert.equal(core.countH1s(null), 0);
+  assert.equal(core.countH1s({}), 0);
+  /* The Health Check agrees: exactly one real H1 passes. */
+  assert.equal(baseChecks({h1s:core.countH1s(doc([{textContent:"Example Domain", children:[]}]))}).find(c=>c.name==="Exactly one H1").pass, true);
+  assert.equal(baseChecks({h1s:core.countH1s(doc([]))}).find(c=>c.name==="Exactly one H1").pass, false);
+  /* The Fixes audit must use the helper, not a raw tag count. */
+  const html = fs.readFileSync("fixes.html", "utf8");
+  assert.ok(html.includes("SEOForgeCore.countH1s(doc)"), "fixes.html runAudit must count H1s via countH1s");
+});
+
+test("RaaS: every failing audit check shows Fail, never Check (Gap 3, 3 Dec 2026)",()=>{
+  /* Regression test for the click-through finding: the short-title check
+     showed "Check" while the other failing checks showed "Fail", though
+     all three are offered as $5 fixes. A failing check is a failing
+     check — the audit table must label it Fail. */
+  const html = fs.readFileSync("fixes.html", "utf8");
+  assert.ok(!html.includes("pill warn\">Check</span>"), "no failing check may be labelled Check in the audit table");
+  assert.ok(html.includes("c.pass ? '<span class=\"pill ok\">Pass</span>' : '<span class=\"pill bad\">Fail</span>'"),
+    "the audit table pill must be Pass for passing checks and Fail for everything else");
+});
+
 test("RaaS: order ids are SF-YYYYMMDD-NNNN and deterministic",()=>{
   assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), 42), "SF-20261202-0042");
   assert.equal(core.raasOrderId(new Date("2026-12-02T10:00:00Z"), 7), "SF-20261202-0007");
@@ -81,6 +115,11 @@ test("RaaS: PayPal link is _xclick to the right business email in USD",()=>{
   assert.ok(url.includes("amount=30.00"), url);
   assert.ok(url.includes("currency_code=USD"), url);
   assert.ok(url.includes("custom=SF-20261202-0042"), url);
+  /* Gap 1 (3 Dec 2026): the order id must ALSO travel in PayPal's invoice
+     field, which PayPal displays on the checkout page — `custom` alone is
+     invisible to the payer before login, so the payer only ever saw
+     PayPal's own token. `custom` stays as is (PayPal returns it on IPN). */
+  assert.ok(url.includes("invoice=SF-20261202-0042"), url);
   assert.ok(url.includes("item_name=" + encodeURIComponent("SEOForge fix order SF-20261202-0042 - 3 issues for example.com")), url);
   assert.ok(url.includes("return=" + encodeURIComponent("https://seoforge.syedsenterprises.org/fixes.html?order=SF-20261202-0042&paid=1")), url);
   assert.equal(core.RAAS_PAYPAL_EMAIL, "syedsinterprises@gmail.com");
