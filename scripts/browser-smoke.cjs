@@ -76,7 +76,7 @@ function contrastRatio(fg,bg){
       /* 1b. Landing (v2.11.0): the three paths are real buttons, the showcase
          tabs swap, the try-it box answers, the pricing toggle swaps prices,
          the hero widget validates its input without any network. */
-      assert.equal(await page.locator('a.btn[href="./app.html#auth=signup"]').count(),4); /* header + hero + pricing section + closing — one primary CTA per section */
+      assert.equal(await page.locator('a.btn[href="./app#auth=signup"]').count(),4); /* header + hero + pricing section + closing — one primary CTA per section */
       assert.ok(await page.locator(".landing-header img").isVisible());
       /* 1a2. Header nav is legible: the header is an accent tint in both
          themes (never a hardcoded dark block), and its text is the theme
@@ -94,7 +94,7 @@ function contrastRatio(fg,bg){
         assert.equal(await page.locator("#landingNavToggle").getAttribute("aria-expanded"),"true");
         assert.ok(await page.locator(".landing-nav-panel").isVisible(),"panel opens on tap");
         assert.ok(await page.locator('.landing-nav-panel a[href="#pricing"]').isVisible(),"panel shows nav links");
-        assert.ok(await page.locator('.landing-nav-panel a[href="./app.html#auth=signup"]').isVisible(),"panel shows Create free account");
+        assert.ok(await page.locator('.landing-nav-panel a[href="./app#auth=signup"]').isVisible(),"panel shows Create free account");
         await page.locator('.landing-nav-panel a[href="#pricing"]').click();
         assert.equal(await page.locator("#landingNavToggle").getAttribute("aria-expanded"),"false");
         assert.ok(await page.locator(".landing-nav-panel").isHidden(),"panel closes after a link tap");
@@ -186,8 +186,8 @@ function contrastRatio(fg,bg){
       console.log("F12["+viewport.width+"]: share health check ran once ("+auditsAfterRun+" audit row(s)); back did not re-run");
       /* 2. Continue without an account -> app shell, auth view hidden. */
       await page.goto(base,{waitUntil:"networkidle"}); /* 1c left the page on app.html */
-      await page.locator('a[href="./app.html#guest"]').first().click();
-      await page.waitForURL("**/app.html#guest");
+      await page.locator('a[href="./app#guest"]').first().click();
+      await page.waitForURL("**/app#guest");
       assert.ok(await page.locator("#appShell").isVisible());
       assert.ok(await page.locator("#authView").isHidden());
       /* 3. All 19 tools reachable via deep links. */

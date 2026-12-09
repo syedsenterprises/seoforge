@@ -1095,10 +1095,10 @@ test("Theme: the Settings select lists Light first (the new default)",()=>{
 });
 /* ---------- v2.11.0: landing redesign (item 14) ---------- */
 test("Landing: the three paths are real buttons with the right destinations",()=>{
-  assert.match(landing,/<a class="btn" href="\.\/app\.html#auth=signup">Create free account<\/a>/);
-  assert.match(landing,/<a class="btn secondary" href="\.\/app\.html#auth=signin">Sign in<\/a>/);
-  assert.match(landing,/<a class="text-link" href="\.\/app\.html#guest">Continue without an account<\/a>/); /* guest path is a quiet text link, not a button */
-  assert.equal((landing.match(/href="\.\/app\.html#auth=signup"/g)||[]).length,4); /* header + hero + pricing + closing — one per section, no repeats after sections */
+  assert.match(landing,/<a class="btn" href="\.\/app#auth=signup">Create free account<\/a>/);
+  assert.match(landing,/<a class="btn secondary" href="\.\/app#auth=signin">Sign in<\/a>/);
+  assert.match(landing,/<a class="text-link" href="\.\/app#guest">Continue without an account<\/a>/); /* guest path is a quiet text link, not a button */
+  assert.equal((landing.match(/href="\.\/app#auth=signup"/g)||[]).length,4); /* header + hero + pricing + closing — one per section, no repeats after sections */
   assert.doesNotMatch(landing,/assets\/app\.js/); /* the landing never loads the app */
   assert.match(landing,/assets\/core\.js/); /* the hero widget needs the shared scoring module */
 });
@@ -1107,8 +1107,8 @@ test("Landing: account buttons live only where the user decides — no repeated 
   /* "Create free account" appears exactly 3 times: header, hero, closing.
      Pricing has one "Create a free account" button (a different string). */
   assert.equal((landing.match(/>Create free account</g)||[]).length,3);
-  assert.equal((landing.match(/href="\.\/app\.html#auth=signup"/g)||[]).length,4); /* header + hero + pricing + closing */
-  assert.equal((landing.match(/href="\.\/app\.html#auth=signin"/g)||[]).length,1); /* header only */
+  assert.equal((landing.match(/href="\.\/app#auth=signup"/g)||[]).length,4); /* header + hero + pricing + closing */
+  assert.equal((landing.match(/href="\.\/app#auth=signin"/g)||[]).length,1); /* header only */
   assert.equal((landing.match(/<div class="cta">/g)||[]).length,2); /* hero + closing only */
   assert.doesNotMatch(landing,/btn-ghost/); /* no ghost buttons left on the landing */
   /* The only "Sign in" text outside the header button is the FAQ sentence. */
@@ -1236,7 +1236,7 @@ test("Landing: every nav and footer link resolves to a real target",()=>{
   for(const id of ["tools","pricing","solutions","learn","faq","hire"]) assert.ok(landing.includes('id="'+id+'"'),"missing anchor #"+id);
   const tabs=["audit","keywords","links","brief","gsc","ads","preferences"];
   for(const t of tabs) assert.ok(html.includes('data-tab="'+t+'"'),"missing app tab "+t);
-  for(const t of tabs) assert.ok(landing.includes('./app.html#tab='+t),"footer missing "+t);
+  for(const t of tabs) assert.ok(landing.includes('./app#tab='+t),"footer missing "+t);
   assert.ok(landing.includes('./privacy'));
   assert.ok(landing.includes('./terms'));
   /* Canonical clean URLs: /privacy.html and /terms.html 307-redirect to

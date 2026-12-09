@@ -138,23 +138,23 @@ test("RaaS links: the section pages exist, carry the offer and the Krea proof, a
 
 test("RaaS links: the landing links to the section once, in the nav and in one tools row",()=>{
   const landing=fs.readFileSync("index.html", "utf8");
-  assert.ok(landing.includes('<a href="./raas">RaaS</a>'), "the header nav links to RaaS");
-  const raasRows=(landing.match(/href="\.\/raas"/g) || []).length;
-  assert.equal(raasRows, 2, "exactly two links to ./raas on the landing: nav + one tools row, got " + raasRows);
+  assert.ok(landing.includes('<a href="./raas/">RaaS</a>'), "the header nav links to RaaS");
+  const raasRows=(landing.match(/href="\.\/raas\/"/g) || []).length;
+  assert.equal(raasRows, 2, "exactly two links to ./raas/ on the landing: nav + one tools row, got " + raasRows);
   assert.ok(landing.includes("Buy a live link"), "the tools row names the offer");
   assert.ok(landing.includes("pay after it is verified"), "the tools row states pay-after-verification");
   /* No new signup/login CTA was added: the counts stay at 4 create-account
      and 1 sign-in. */
   assert.equal((landing.match(/Create free account/g) || []).length, 3);
   assert.equal((landing.match(/Create a free account/g) || []).length, 1);
-  assert.equal((landing.match(/href="\.\/app\.html#auth=signin"/g) || []).length, 1);
+  assert.equal((landing.match(/href="\.\/app#auth=signin"/g) || []).length, 1);
 });
 
 test("RaaS links: the sitemap lists the new section",()=>{
   const sitemap=fs.readFileSync("sitemap.xml", "utf8");
-  assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas</loc>"), "sitemap lists /raas");
+  assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/</loc>"), "sitemap lists /raas");
   assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/order</loc>"), "sitemap lists /raas/order");
   assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/proof</loc>"), "sitemap lists /raas/proof");
   /* Every sitemap URL for the new section has a lastmod. */
-  assert.ok(/<url><loc>https:\/\/seoforge\.syedsenterprises\.org\/raas<\/loc><lastmod>2026-12-04<\/lastmod><\/url>/.test(sitemap));
+  assert.ok(/<url><loc>https:\/\/seoforge\.syedsenterprises\.org\/raas\/<\/loc><lastmod>2026-12-04<\/lastmod><\/url>/.test(sitemap));
 });

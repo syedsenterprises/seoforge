@@ -6,7 +6,7 @@ const assert=require("node:assert/strict");
   assert.equal(site.status,200);
   const html=await site.text();
   assert.doesNotMatch(html,/assets\/app\.js/);
-  assert.match(html,/app\.html#auth=signup/);
+  assert.match(html,/app(\.html)?#auth=signup/); /* clean URL post-fix; .html form still matches pre-deploy */
   assert.match(html,/Continue without an account/);
   const app=await fetch("https://seoforge.syedsenterprises.org/app.html",{signal:AbortSignal.timeout(15000)});
   assert.equal(app.status,200);
