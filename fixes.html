@@ -78,7 +78,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
 </style>
 </head>
 <body>
-<header class="landing-header"><div class="wrap"><a class="brand" href="./">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="./">Home</a><a href="./guides/">Guides</a><a href="./app">Open app</a></nav></div></header>
+<header class="landing-header"><div class="wrap"><a class="brand" href="./">SEO<span>Forge</span></a><nav class="landing-nav" aria-label="Sections"><a href="./">Home</a><a href="./raas/">RaaS</a><a href="./fixes">Fixes</a><a href="./guides/">Guides</a><a href="./app">Open app</a></nav></div></header>
 <main>
   <h1>Pay per issue fixed</h1>
   <p class="meta">SEOForge by Syed Enterprises · No subscription, no hourly billing — you pay for results.</p>
@@ -92,10 +92,10 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
 
   <h2>How it works</h2>
   <ol class="steps">
-    <li><b>Run the free audit</b> on your site below — the same 8-check Health Check the landing page runs, no signup.</li>
+    <li><b>Run the free audit</b> on any public URL below — SEOForge's free 8-check Health Check spots missing tags, broken mobile viewport settings, or speed bottlenecks. No signup.</li>
     <li><b>Pick the issues</b> you want fixed. Each one is $5 — that's the total, no minimum order.</li>
-    <li><b>Place your order and pay with PayPal.</b> Your order ID travels with the payment, so we can match it.</li>
-    <li><b>Syed fixes them.</b> To fix the issues he needs access to your site (for example, editor access to your CMS) — or he sends you the exact fix for each issue and you, or your developer, apply it. Either way, the re-audit here proves the result.</li>
+    <li><b>Place your order and email it to Syed.</b> You pay $5 per fix with PayPal only after the re-audit proves each fix — never before. Your order ID travels with the payment, so we can match it.</li>
+    <li><b>Syed fixes them.</b> To fix the issues he needs access to your site (for example, editor access to your CMS) — or he sends you the exact fix for each issue and you, or your developer, apply it. Either way, the re-audit here proves the result. Fixes with CMS access are billed after the re-audit proves them. If you prefer exact fix instructions for your own developer instead, those are sent after payment.</li>
   </ol>
 
   <h2>Step 1 — Run the free audit</h2>
@@ -112,7 +112,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
   <p class="muted">The issues from your audit appear here. Tick the ones you want fixed, enter your details, and place the order.</p>
   <div id="raasOrderForm"></div>
 
-  <h2>Step 3 — Pay and verify</h2>
+  <h2>Step 3 — Email, fix, then pay</h2>
   <div id="raasOrderOut"><p class="muted">Your order appears here after you place it, with the PayPal payment link. After payment, come back here — your orders and their verification live below.</p></div>
 
   <h2>My orders</h2>
@@ -304,7 +304,7 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       + '<p class="total-line" id="raasOrderTotal" role="status"></p>'
       + '<p class="err" id="raasOrderErr" hidden></p>'
       + '<div class="row"><button class="btn" id="raasPlaceOrder" type="button">Place order</button></div>'
-      + '<p class="muted">Placing the order saves it in this browser. You pay with PayPal on the next step — nothing is charged by placing the order.</p></div>';
+      + '<p class="muted">Placing the order saves it in this browser. Email it to Syed next — you pay with PayPal only after the re-audit proves each fix. Nothing is charged by placing the order.</p></div>';
     var totalEl = document.getElementById("raasOrderTotal");
     var sync = function(){
       var n = selectedIssues().length;
@@ -369,10 +369,10 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       + '<ul>' + issuesHtml + '</ul>'
       + '<p>Total: <b>' + money(order.totalUsd) + '</b> · Placed ' + esc(new Date(order.createdAt).toLocaleDateString("en-GB")) + '</p>'
       + (order.status === "submitted" && payUrl
-          ? '<div class="row"><a class="btn" href="' + esc(payUrl) + '" target="_blank" rel="noopener">Pay ' + money(order.totalUsd) + ' with PayPal</a>'
-            + '<a class="btn secondary" href="' + esc(orderMailto(order)) + '">Email this order to Syed</a>'
+          ? '<div class="row"><a class="btn" href="' + esc(orderMailto(order)) + '">Email this order to Syed</a>'
+            + '<a class="btn secondary" href="' + esc(payUrl) + '" target="_blank" rel="noopener">Pay ' + money(order.totalUsd) + ' with PayPal</a>'
             + '<button class="btn secondary" id="raasDownloadOrder" type="button">Download order (JSON)</button></div>'
-            + '<p class="muted">Paying opens PayPal in a new tab. After payment, PayPal returns you here — but the order is marked paid only after PayPal confirms the payment to us (usually within a few minutes). A return from PayPal on its own is not proof of payment. Your order ID travels with the payment, so we can match it. Prefer to email first? The email button above sends the order with no payment attached.</p>'
+            + '<p class="muted">Email the order to Syed first — that is how the fix starts. Pay only after Syed confirms the fixes and the re-audit here proves each one. Paying opens PayPal in a new tab; the order is marked paid only after PayPal confirms the payment to us (usually within a few minutes). A return from PayPal on its own is not proof of payment. Your order ID travels with the payment, so we can match it.</p>'
           : '<p class="muted">This order is ' + esc(order.status) + '. Its verification lives under My orders below.</p>'
             + '<div class="row"><button class="btn secondary" id="raasDownloadOrder" type="button">Download order (JSON)</button></div>')
       + '</div>';
