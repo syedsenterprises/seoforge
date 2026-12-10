@@ -189,6 +189,8 @@ function contrastRatio(fg,bg){
       await page.goto(base,{waitUntil:"networkidle"}); /* 1c left the page on app.html */
       await page.locator('a[href="./app#guest"]').first().click();
       await page.waitForURL("**/app#guest");
+      /* Fresh document load: the parser blocks on the stubbed CDN script in <head>, so wait for the gate to unhide the shell instead of asserting at once. */
+      await page.waitForFunction(() => { const s = document.getElementById("appShell"); return !!s && !s.hidden; }, null, {timeout: 10000});
       assert.ok(await page.locator("#appShell").isVisible());
       assert.ok(await page.locator("#authView").isHidden());
       /* 3. All 19 tools reachable via deep links. */
