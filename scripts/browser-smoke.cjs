@@ -77,7 +77,8 @@ function contrastRatio(fg,bg){
          tabs swap, the try-it box answers, the pricing toggle swaps prices,
          the hero widget validates its input without any network. */
       assert.equal(await page.locator('a.btn[href="./app#auth=signup"]').count(),4); /* header + hero + pricing section + closing — one primary CTA per section */
-      assert.ok(await page.locator(".landing-header img").isVisible());
+      /* Header brand is an inline SVG logo (role="img"), not an <img>. */
+      assert.ok(await page.locator(".landing-header svg").isVisible());
       /* 1a2. Header nav is legible: the header is an accent tint in both
          themes (never a hardcoded dark block), and its text is the theme
          ink — light theme ink is the dark slate, so the nav colour is the

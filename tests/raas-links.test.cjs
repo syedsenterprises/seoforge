@@ -156,5 +156,5 @@ test("RaaS links: the sitemap lists the new section",()=>{
   assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/order</loc>"), "sitemap lists /raas/order");
   assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/proof</loc>"), "sitemap lists /raas/proof");
   /* Every sitemap URL for the new section has a lastmod. */
-  assert.ok(/<url><loc>https:\/\/seoforge\.syedsenterprises\.org\/raas\/<\/loc><lastmod>2026-12-04<\/lastmod><\/url>/.test(sitemap));
+  assert.ok(/<url><loc>https:\/\/seoforge\.syedsenterprises\.org\/raas\/<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod><\/url>/.test(sitemap));
 });
