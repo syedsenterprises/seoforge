@@ -26,8 +26,10 @@ function contrastRatio(fg,bg){
   const server=http.createServer(async(req,res)=>{
     try {
       const pathname=decodeURIComponent(new URL(req.url,"http://localhost").pathname);
-      const file=path.resolve(root,"."+ (pathname==="/" ? "/index.html" : pathname));
+      let file=path.resolve(root,"."+ (pathname==="/" ? "/index.html" : pathname));
       if(!file.startsWith(root+path.sep)){res.writeHead(403).end();return;}
+      /* Clean URLs, like the live Worker: /app is served from app.html. */
+      try{ await fs.stat(file); }catch{ file = file + ".html"; }
       const types={".html":"text/html",".js":"text/javascript",".css":"text/css",".png":"image/png"};
       res.setHeader("Content-Type",types[path.extname(file)]||"text/plain");
       res.end(await fs.readFile(file));
