@@ -36,6 +36,10 @@
 <link rel="alternate icon" type="image/x-icon" href="./favicon.ico">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="canonical" href="https://seoforge.syedsenterprises.org/">
+<meta name="author" content="Syed Shahed, Syed Enterprises">
+<meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1">
+<meta property="og:site_name" content="SEOForge">
+<meta property="og:locale" content="en_GB">
 <meta property="og:title" content="SEOForge — SEO, Ads &amp; Links | Syed Enterprises">
 <meta property="og:description" content="Free SEO audit, keyword explorer, rank tracking, link checks, content briefs, Search Console &amp; Analytics, ad revenue hub and link marketplace. Free plan, Pro $9/month, Agency $29/month.">
 <meta property="og:type" content="website">
@@ -74,6 +78,109 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
 <link rel="stylesheet" href="./assets/styles.css">
 <script src="./assets/core.js"></script>
 <link rel="stylesheet" href="./assets/studio.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://seoforge.syedsenterprises.org/#organization",
+      "name": "Syed Enterprises",
+      "url": "https://syedsenterprises.org",
+      "logo": "https://seoforge.syedsenterprises.org/logo.png",
+      "email": "contact@syedsenterprises.org",
+      "founder": {
+        "@id": "https://seoforge.syedsenterprises.org/#syed-shahed"
+      },
+      "sameAs": [
+        "https://github.com/syedsenterprises",
+        "https://syedsenterprises.org"
+      ]
+    },
+    {
+      "@type": "Person",
+      "@id": "https://seoforge.syedsenterprises.org/#syed-shahed",
+      "name": "Syed Shahed",
+      "jobTitle": "Founder, Syed Enterprises",
+      "url": "https://syedsenterprises.org",
+      "worksFor": {
+        "@type": "Organization",
+        "name": "Syed Enterprises",
+        "url": "https://syedsenterprises.org"
+      }
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://seoforge.syedsenterprises.org/#website",
+      "name": "SEOForge",
+      "url": "https://seoforge.syedsenterprises.org/",
+      "inLanguage": "en-GB",
+      "publisher": {
+        "@id": "https://seoforge.syedsenterprises.org/#organization"
+      },
+      "author": {
+        "@id": "https://seoforge.syedsenterprises.org/#syed-shahed"
+      }
+    }
+  ]
+}
+</script>
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [
+    {
+      "@type": "Question",
+      "name": "Is it really free?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Yes — the free plan needs no card and no trial. It has monthly limits (5 audits, 3 briefs, 3 compares, 10 tool checks, 10 keywords, 5 AI messages a day, 1 site). Pro is $9/month for unlimited use."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Where does the data come from?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Real public sources only: your own sitemap, Google PageSpeed Insights, Google Suggest, Bing search results (DuckDuckGo as a fallback), and the live pages themselves. Search volume and backlink counts are not shown, because no free source provides them — they are never invented."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Do I need an account?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "No. Continue without an account and every tool works in your browser (localStorage). sign in free to save your audits, keywords and revenue to your account and use them on any device."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What happens to my data?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Signed-in data lives in your own Supabase account, visible only to you. Logged-out data never leaves your browser. Google tokens are stored server-side, never in the page. Export everything anytime from Workspace settings."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "What about the AI assistant?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "The in-site assistant (\"Ask Forge\") runs on your own AI key — CoArena, or a free Gemini key. SEOForge stores no key server-side and pays nothing for your chats. Without a key it still answers questions about your own saved data, free."
+      }
+    },
+    {
+      "@type": "Question",
+      "name": "Why should I trust the scores?",
+      "acceptedAnswer": {
+        "@type": "Answer",
+        "text": "Don't take our word for it — check it. PageSpeed scores come from Google's own API, and every score links to Google's PageSpeed tool so you can compare. Every number shows its raw inputs, every verified link is clickable to the live page, and the limits are stated in the UI. Run the free audit above on your own site first."
+      }
+    }
+  ]
+}
+</script>
 </head>
 <body>
 <header class="landing-header">
@@ -471,6 +578,8 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
         <li><a href="./terms">Terms</a></li>
         <li><a href="#faq">FAQ</a></li>
         <li><a href="#learn">Learn SEO</a></li>
+        <li><a href="./guides/">SEO Guides</a></li>
+        <li><a href="./studio">Workflow Studio</a></li>
         <li><a href="#hire">Hire Syed</a></li>
       </ul>
     </div>

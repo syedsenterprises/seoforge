@@ -2,6 +2,11 @@
 
 > Free SEO audit, keyword explorer, rank tracking, link checks, content briefs, and Pay-on-Delivery SEO services built on real public data — no invented numbers.
 
+## About
+- SEOForge is built and run by Syed Shahed, founder of Syed Enterprises (Hyderabad, India). Contact: contact@syedsenterprises.org
+- Homepage: https://seoforge.syedsenterprises.org/ — free SEO audit, keyword explorer, rank tracking and link checks on real public data. Search volume and backlink counts are never invented, because no free source provides them.
+- [Workflow Studio](https://seoforge.syedsenterprises.org/studio): Prepare SEO briefs, plan content refreshes, publish to WordPress and run guided agent workflows with your own AI key.
+
 ## Software Plans (`/app`)
 - [SEOForge App](https://seoforge.syedsenterprises.org/app): Site Audit, 8-check Health Check, Keyword Explorer, Rank Tracker, Link Verifier, Broken Links, Redirects, Content Briefs, Schema Generator, Robots & Sitemap tools, Search Console (read-only), and Ad Revenue Hub.
 - Pricing: Free ($0), Pro ($9/month), Agency ($29/month).
@@ -22,3 +27,13 @@
 ## Policies & Contact
 - [Privacy Policy](https://seoforge.syedsenterprises.org/privacy) | [Terms of Service](https://seoforge.syedsenterprises.org/terms)
 - Contact: contact@syedsenterprises.org
+
+## Key answers
+- Is SEOForge free? Yes — the free plan needs no card and no trial, with monthly limits. Pro is $9/month and Agency is $29/month.
+- Where does the data come from? Real public sources only: your own sitemap, Google PageSpeed Insights, Google Suggest, Bing search results (DuckDuckGo as a fallback), and the live pages themselves.
+- Do I need an account? No. Every tool works in your browser without an account; sign in free to save audits, keywords and revenue across devices.
+- How do the pay-on-delivery services work? You pay via PayPal only after verification — a re-audit for fixes, a dated proof record for backlinks. If it is not verified live, you pay nothing.
+
+## Optional
+- [Sitemap](https://seoforge.syedsenterprises.org/sitemap.xml)
+- [Syed Enterprises](https://syedsenterprises.org)
