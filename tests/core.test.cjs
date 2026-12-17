@@ -95,14 +95,14 @@ test("Favicon: faviconSvgDataUrl builds a data URL in the resolved accent",()=>{
   /* Bad input falls back to the default violet, never injects. */
   assert.ok(core.faviconSvgDataUrl("red;display:none").includes("%236d28d9"));
   assert.ok(core.faviconSvgDataUrl(null).includes("%236d28d9"));
-  /* The static favicon.svg is the same mark in the default accent, so a
-     browser that ignores the dynamic update still shows the right icon. */
+  /* The static favicon.svg is the brand mark (embedded PNG), not the
+     legacy accent-drawn SVG: it must stay authoritative. */
   const fs = require("fs"); const path = require("path");
   const file = fs.readFileSync(path.join(__dirname, "..", "favicon.svg"), "utf8");
-  const norm = (s) => s.replace(/\s+/g, "");
-  assert.equal(norm(file), norm(core.faviconSvg("#6d28d9")));
+  assert.match(file, /<image[^>]+href="data:image\/png;base64,/);
+  assert.ok(!file.includes('stroke="#6d28d9"'));
 });
-test("Favicon: applyFavicon rewrites the SVG icon link and leaves the .ico alone",()=>{
+test("Favicon: applyFavicon leaves the brand SVG and .ico links alone",()=>{
   const svgLink = { href: "./favicon.svg" };
   const icoLink = { href: "./favicon.ico" };
   const doc = {
@@ -110,8 +110,7 @@ test("Favicon: applyFavicon rewrites the SVG icon link and leaves the .ico alone
     querySelectorAll: (sel) => sel.includes('type="image/svg+xml"') ? [svgLink] : (sel === 'link[rel="icon"]' ? [svgLink, icoLink] : [])
   };
   assert.equal(core.applyFavicon(doc, "#0d9488"), "#0d9488");
-  assert.ok(svgLink.href.startsWith("data:image/svg+xml,"));
-  assert.ok(svgLink.href.includes("%230d9488"));
+  assert.equal(svgLink.href, "./favicon.svg"); /* brand icon not overwritten */
   assert.equal(icoLink.href, "./favicon.ico");
   /* No doc, no links: no throw, empty result. */
   assert.equal(core.applyFavicon(null), "");
@@ -124,7 +123,7 @@ test("Favicon: applyFavicon rewrites the SVG icon link and leaves the .ico alone
     querySelectorAll: () => [svgLink2]
   };
   assert.equal(core.applyFavicon(doc2), "#7c3aed");
-  assert.ok(svgLink2.href.includes("%237c3aed"));
+  assert.equal(svgLink2.href, "./favicon.svg");
 });
 test("Theme: the default is light, an explicit pick is kept",()=>{
   /* No stored theme (and no stored prefs at all) means light — the site must

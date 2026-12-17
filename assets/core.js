@@ -99,16 +99,13 @@
     } catch (e) { /* a root without a style object: nothing to paint */ }
     return a;
   }
-  /* Dynamic favicon: the tab icon is the same magnifier+S mark as
-     favicon.svg, drawn in the current accent so it follows the colour
-     picker. faviconSvgDataUrl builds a data: URL (the # in the hex must
-     be percent-encoded, which encodeURIComponent does); applyFavicon
-     rewrites the href of the page's SVG icon link(s) and leaves the
-     .ico alternate and the apple-touch-icon alone. The static favicon.svg
-     stays as the fallback for browsers that ignore the update and for
-     direct loads. With no accent given, applyFavicon reuses the one the
-     pre-paint bootstrap already resolved onto the page, so call sites
-     never duplicate the preferences lookup. */
+  /* Favicon: the static favicon.svg is the brand mark (green anvil +
+     magnifier, embedded PNG) and is authoritative. applyFavicon must NOT
+     rewrite it: the old accent-drawn magnifier+S data URL would replace
+     the brand icon on every load. It only resolves/returns the accent
+     for call-site compatibility. faviconSvg/faviconSvgDataUrl remain as
+     legacy helpers. With no accent given, the resolved page accent is
+     reused, so call sites never duplicate the preferences lookup. */
   function faviconSvg(accent){
     const a = resolveAccent(accent);
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">'
@@ -132,13 +129,12 @@
         if(v) a = resolveAccent(String(v).trim());
       }catch(e){}
     }
-    const url = faviconSvgDataUrl(a);
     let links = [];
     try{ links = d.querySelectorAll ? Array.prototype.slice.call(d.querySelectorAll('link[rel="icon"][type="image/svg+xml"]')) : []; }catch(e){ links = []; }
     if(!links.length){
       try{ links = d.querySelectorAll ? Array.prototype.slice.call(d.querySelectorAll('link[rel="icon"]')) : []; }catch(e){ links = []; }
     }
-    links.forEach(function(l){ try{ l.href = url; }catch(e){} });
+    /* Brand favicon stays untouched (see above). */
     return links.length ? a : "";
   }
   function validatePreferences(value) {
