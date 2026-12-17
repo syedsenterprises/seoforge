@@ -14,3 +14,8 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Strict-Transport-Security: max-age=31536000; includeSubDomains
   Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Static assets: cache a day, revalidate in background (not fingerprinted,
+# so no immutable). HTML keeps must-revalidate via the /* block above.
+/assets/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=604800
