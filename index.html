@@ -61,12 +61,35 @@
   "operatingSystem": "Web",
   "url": "https://seoforge.syedsenterprises.org/",
   "description": "Free SEO audit, keyword explorer, rank tracking, link checks, content briefs, Search Console & Analytics, ad revenue hub and link marketplace — on real public data, no invented numbers.",
-  "author": { "@type": "Organization", "name": "Syed Enterprises", "url": "https://syedsenterprises.org" },
+  "author": {
+    "@id": "https://syedsenterprises.org/#organization"
+  },
   "offers": [
-    { "@type": "Offer", "name": "Free", "price": "0", "priceCurrency": "USD" },
-    { "@type": "Offer", "name": "Pro", "price": "9", "priceCurrency": "USD" },
-    { "@type": "Offer", "name": "Agency", "price": "29", "priceCurrency": "USD" }
-  ]
+    {
+      "@type": "Offer",
+      "name": "Free",
+      "price": "0",
+      "priceCurrency": "USD"
+    },
+    {
+      "@type": "Offer",
+      "name": "Pro",
+      "price": "9",
+      "priceCurrency": "USD"
+    },
+    {
+      "@type": "Offer",
+      "name": "Agency",
+      "price": "29",
+      "priceCurrency": "USD"
+    }
+  ],
+  "sameAs": [
+    "https://github.com/syedsenterprises/seoforge"
+  ],
+  "publisher": {
+    "@id": "https://syedsenterprises.org/#organization"
+  }
 }
 </script>
 <script>
@@ -87,30 +110,37 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://seoforge.syedsenterprises.org/#organization",
+      "@id": "https://syedsenterprises.org/#organization",
       "name": "Syed Enterprises",
-      "url": "https://syedsenterprises.org",
+      "url": "https://syedsenterprises.org/",
       "logo": "https://seoforge.syedsenterprises.org/logo.png",
       "email": "contact@syedsenterprises.org",
       "founder": {
-        "@id": "https://seoforge.syedsenterprises.org/#syed-shahed"
+        "@id": "https://syedsenterprises.org/founder/#syed-shahed"
       },
       "sameAs": [
+        "https://www.instagram.com/syeds_enterprise/",
         "https://github.com/syedsenterprises",
-        "https://syedsenterprises.org"
+        "https://syedsenterprises.gumroad.com",
+        "https://huggingface.co/syedsenterprises"
       ]
     },
     {
       "@type": "Person",
-      "@id": "https://seoforge.syedsenterprises.org/#syed-shahed",
+      "@id": "https://syedsenterprises.org/founder/#syed-shahed",
       "name": "Syed Shahed",
       "jobTitle": "Founder, Syed Enterprises",
       "url": "https://syedsenterprises.org",
       "worksFor": {
-        "@type": "Organization",
-        "name": "Syed Enterprises",
-        "url": "https://syedsenterprises.org"
-      }
+        "@id": "https://syedsenterprises.org/#organization"
+      },
+      "sameAs": [
+        "https://www.linkedin.com/in/syedsenterprises",
+        "https://github.com/syedsenterprises",
+        "https://x.com/FounderatSE",
+        "https://www.kaggle.com/letusassume",
+        "https://orcid.org/0009-0002-0723-0151"
+      ]
     },
     {
       "@type": "WebSite",
@@ -119,10 +149,10 @@ try{var _uid=null;try{var _s=JSON.parse(localStorage.getItem("sb-mzbesucdnjecink
       "url": "https://seoforge.syedsenterprises.org/",
       "inLanguage": "en-GB",
       "publisher": {
-        "@id": "https://seoforge.syedsenterprises.org/#organization"
+        "@id": "https://syedsenterprises.org/#organization"
       },
       "author": {
-        "@id": "https://seoforge.syedsenterprises.org/#syed-shahed"
+        "@id": "https://syedsenterprises.org/founder/#syed-shahed"
       }
     }
   ]
