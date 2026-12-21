@@ -2242,7 +2242,7 @@ const SEED_LISTINGS = [
   { id:"seed-1", site:"https://www.lookforit.xyz", niche:"AI tools directory", price:20, da:"", dr:"", title:"LookForIt — Sponsored listing", desc:"Your AI tool listed on lookforit.xyz (153 verified tools, 20 categories). One-time payment, live within 24 hours, marked sponsored." },
   { id:"seed-2", site:"https://www.lookforit.xyz", niche:"AI tools directory", price:49, da:"", dr:"", title:"LookForIt — Manual review", desc:"Hands-on review of your AI tool, written up properly and listed on LookForIt. One-time $49." },
   { id:"seed-3", site:"https://www.estatepath.online", niche:"Real estate (Florida, USA)", price:null, da:"", dr:"", title:"Estate Path — Guest post", desc:"Guest post on the Estate Path real estate blog. Price: DM for rates — no fixed price." },
-  { id:"seed-4", site:"https://syedsenterprises.org", niche:"Software, SEO & content services", price:null, da:"", dr:"", title:"Syed Enterprises — Services hub", desc:"All services in one place — SEO tools, AI tool listings, real estate content and custom software. Browse the full list on the hub; DM for rates." }
+  { id:"seed-4", site:"https://syedsenterprises.org", niche:"Software, SEO & content services", price:null, da:"", dr:"", title:"Syeds Enterprises — Services hub", desc:"All services in one place — SEO tools, AI tool listings, real estate content and custom software. Browse the full list on the hub; DM for rates." }
 ];
 function allListings(){ return SEED_LISTINGS.concat(S.get("listings", [])); }
 /* One-shot marketplace error: placeOrder runs before renderMarket() in its

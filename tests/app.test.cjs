@@ -417,14 +417,14 @@ test("PageSpeed: edge function returns a score; a missing server key falls back 
 });
 
 /* ---------- v2.10.0: marketplace seed-4 + Estate Path card ---------- */
-test("Marketplace: seed-4 lists the Syed Enterprises hub with DM for rates, and no listing shows a stray $19",()=>{
+test("Marketplace: seed-4 lists the Syeds Enterprises hub with DM for rates, and no listing shows a stray $19",()=>{
   const a=app();
   assert.equal(a.run("SEED_LISTINGS.length"),4);
   assert.equal(a.run('SEED_LISTINGS.find(s=>s.id==="seed-4").site'),"https://syedsenterprises.org");
   assert.equal(a.run('SEED_LISTINGS.find(s=>s.id==="seed-4").price'),null);
   a.run("renderMarket()");
   const mkt=a.elements.get("mktList").innerHTML;
-  assert.match(mkt,/Syed Enterprises — Services hub/);
+  assert.match(mkt,/Syeds Enterprises — Services hub/);
   assert.match(mkt,/DM for rates/);
   assert.doesNotMatch(mkt,/\$19/);
   assert.equal((mkt.match(/<span class="price">\$\d+/g)||[]).length,2); /* $20 + $49 price spans; the $49 also appears in seed-2's description text */
@@ -1210,10 +1210,10 @@ test("Landing: Learn links to the three real LookForIt articles; Hire names only
   assert.match(landing,/Hire Syed/);
   assert.match(landing,/final-year Computer Science student/);
   assert.match(landing,/SEO content writer/);
-  assert.match(landing,/founder of Syed Enterprises/);
+  assert.match(landing,/founder of Syeds Enterprises/);
   assert.match(landing,/mailto:contact@syedsenterprises\.org/);
   assert.match(landing,/https:\/\/syedsenterprises\.org/);
-  assert.match(landing,/More from Syed Enterprises/);
+  assert.match(landing,/More from Syeds Enterprises/);
   assert.match(landing,/https:\/\/www\.lookforit\.xyz/);
   assert.match(landing,/https:\/\/www\.estatepath\.online/);
   assert.doesNotMatch(landing,/testimonial/i);
