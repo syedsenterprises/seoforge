@@ -136,13 +136,12 @@ test("RaaS links: the section pages exist, carry the offer and the Krea proof, a
   assert.ok(gitignore.includes("raas/orders.json"), ".gitignore must keep order records out of the repo");
 });
 
-test("RaaS links: the landing links to the section once, in the nav and in one tools row",()=>{
+test("RaaS links: the landing no longer promotes RaaS (removed 2026-12-28, RaaS is dead)",()=>{
   const landing=fs.readFileSync("index.html", "utf8");
-  assert.ok(landing.includes('<a href="./raas/">RaaS</a>'), "the header nav links to RaaS");
+  assert.ok(!landing.includes('<a href="./raas/">RaaS</a>'), "the header nav does not link to RaaS");
   const raasRows=(landing.match(/href="\.\/raas\/"/g) || []).length;
-  assert.equal(raasRows, 2, "exactly two links to ./raas/ on the landing: nav + one tools row, got " + raasRows);
-  assert.ok(landing.includes("Buy a live link"), "the tools row names the offer");
-  assert.ok(landing.includes("pay after it is verified"), "the tools row states pay-after-verification");
+  assert.equal(raasRows, 0, "no links to ./raas/ on the landing, got " + raasRows);
+  assert.ok(!landing.includes("Buy a live link"), "the tools row offer is gone");
   /* No new signup/login CTA was added: the counts stay at 4 create-account
      and 1 sign-in. */
   assert.equal((landing.match(/Create free account/g) || []).length, 3);
