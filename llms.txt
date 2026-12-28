@@ -12,9 +12,7 @@
 - Pricing: Free ($0), Pro ($9/month), Agency ($29/month).
 
 ## Services
-- [RaaS — Pay-on-Delivery Backlinks](https://seoforge.syedsenterprises.org/raas/): Contextual link inside a new 800+ word on-topic article published within 3 days on Estate Path (Florida real estate & loans), LookForIt (AI tools directory), or Syeds Enterprises Hub (indie SaaS & SEO). $30 per live link ($25 each for 5+). Pay via PayPal only after verification.
 - [Pay Per Issue Fixed](https://seoforge.syedsenterprises.org/fixes): $5 per verified technical or on-page SEO fix from the 8-check Health Check (HTTPS, title tag, meta description, H1, image alt text, viewport tag, mobile PageSpeed, SEOForge Speed Score). Pay via PayPal only after the before/after re-audit confirms the fix.
-- [RaaS Order](https://seoforge.syedsenterprises.org/raas/order) | [RaaS Proof](https://seoforge.syedsenterprises.org/raas/proof)
 
 ## Guides
 - [All SEO Guides](https://seoforge.syedsenterprises.org/guides/)

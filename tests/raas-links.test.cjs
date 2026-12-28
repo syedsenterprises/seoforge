@@ -93,47 +93,16 @@ test("RaaS links: link matcher finds the right href and anchor, and reports rel"
   assert.equal(verify.norm("  Krea&nbsp; <b>AI</b> "), "Krea&nbsp; AI");
 });
 
-test("RaaS links: the section pages exist, carry the offer and the Krea proof, and have no signup wall",()=>{
-  const index=fs.readFileSync("raas/index.html", "utf8");
-  assert.match(index, /Buy a live backlink/);
-  assert.match(index, /\$30 per live link/);
-  assert.match(index, /\$25 each/);
-  assert.match(index, /Krea<\/strong> paid \$20 for a link on 3 November 2026/);
-  assert.match(index, /pay after verification/i);
-  assert.match(index, /href="\.\.\/fixes"/, "the RaaS page cross-links the Fixes page");
-  assert.ok(!/auth=signup/.test(index), "the RaaS page must not ask for a signup");
-  assert.ok(!/auth=signin/.test(index), "the RaaS page must not ask for a sign-in");
-  assert.ok(index.includes("Check a link yourself"), "the page offers the self-serve link check");
-  assert.ok(index.includes("The official verification for an order is a separate worker-side check"),
-    "the page says plainly that order verification is worker-side");
-
-  const order=fs.readFileSync("raas/order.html", "utf8");
-  assert.match(order, /mailto:syedsinterprises@gmail\.com/);
-  assert.match(order, /RAAS-/);
-  assert.match(order, /raasLinkValidateOrder/);
-  assert.ok(!/auth=signup/.test(order), "the order page must not ask for a signup");
-
-  const proof=fs.readFileSync("raas/proof.html", "utf8");
-  assert.match(proof, /raasLinkPaypalUrl/);
-  assert.match(proof, /paid=1/);
-  assert.match(proof, /krea-2026-11-03/);
-  assert.ok(!/auth=signup/.test(proof), "the proof page must not ask for a signup");
-  /* Security fix 2026-12-04 (M2/M3): no live status is ever rendered from
-     query params — the page starts UNVERIFIED and only a real fetch of the
-     host page earns "live"; link targets are allowlisted to http(s) only. */
-  assert.ok(proof.includes("UNVERIFIED"), "the proof page must start unverified, never live");
-  assert.ok(proof.includes("not yet confirmed"), "?paid=1 must mean not yet confirmed, never paid");
-  assert.ok(!proof.includes('http_status: 200'), "no hardcoded http_status 200 may be rendered");
-  assert.ok(!proof.includes('status: "live",'), "no hardcoded live status may be rendered from params");
-  assert.ok(proof.includes("normaliseSite"), "link targets must pass the http(s) allowlist");
-  assert.ok(proof.includes("SAMPLE"), "the no-order template must be labelled a sample");
-
-  /* Security fix 2026-12-04: customer order records must NOT live in the
-     (public) repo. The historical raas/orders.json was removed; the data
-     stays local only (backup kept outside the repo). */
+test("RaaS links: the section pages are removed (2026-12-28, RaaS is dead)",()=>{
+  for (const p of ["raas/index.html","raas/order.html","raas/proof.html"])
+    assert.ok(!fs.existsSync(p), p + " must not exist");
   assert.ok(!fs.existsSync("raas/orders.json"), "raas/orders.json must not be committed to the repo");
   const gitignore = fs.readFileSync(".gitignore", "utf8");
   assert.ok(gitignore.includes("raas/orders.json"), ".gitignore must keep order records out of the repo");
+  for (const p of ["fixes.html","studio.html","privacy.html","terms.html","guides/index.html","llms.txt"]) {
+    const body=fs.readFileSync(p,"utf8");
+    assert.ok(!body.includes('href="./raas') && !body.includes('href="../raas') && !body.includes("seoforge.syedsenterprises.org/raas"), p + " must not link to /raas");
+  }
 });
 
 test("RaaS links: the landing no longer promotes RaaS (removed 2026-12-28, RaaS is dead)",()=>{
@@ -149,11 +118,7 @@ test("RaaS links: the landing no longer promotes RaaS (removed 2026-12-28, RaaS 
   assert.equal((landing.match(/href="\.\/app#auth=signin"/g) || []).length, 1);
 });
 
-test("RaaS links: the sitemap lists the new section",()=>{
+test("RaaS links: the sitemap no longer lists the section",()=>{
   const sitemap=fs.readFileSync("sitemap.xml", "utf8");
-  assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/</loc>"), "sitemap lists /raas");
-  assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/order</loc>"), "sitemap lists /raas/order");
-  assert.ok(sitemap.includes("<loc>https://seoforge.syedsenterprises.org/raas/proof</loc>"), "sitemap lists /raas/proof");
-  /* Every sitemap URL for the new section has a lastmod. */
-  assert.ok(/<url><loc>https:\/\/seoforge\.syedsenterprises\.org\/raas\/<\/loc><lastmod>\d{4}-\d{2}-\d{2}<\/lastmod><\/url>/.test(sitemap));
+  assert.ok(!sitemap.includes("/raas"), "sitemap must not list /raas URLs");
 });
